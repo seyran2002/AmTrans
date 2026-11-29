@@ -204,6 +204,7 @@ import { useI18n } from '~/composables/useI18n'
 import { useApi } from '~/composables/useApi'
 import BaseButton from '~/components/ui/BaseButton.vue'
 import OrderStatusBadge from '~/components/dashboard/OrderStatusBadge.vue'
+import { formatCurrencyAmount } from '~/utils/currency'
 import type { Order, OrderStatus } from '~/types/order'
 
 interface Props {
@@ -231,8 +232,11 @@ const statusOptions: OrderStatus[] = [
   'PENDING_ESTIMATE',
   'REGISTERED',
   'REJECTED',
-  'FOREIGN_WAREHOUSE',
+  'ORIGIN_OFFICE',
+  'MOSCOW_OFFICE',
+  'AIRPORT',
   'IN_TRANSIT',
+  'YEREVAN_OFFICE',
   'ARRIVED',
   'READY',
   'DELIVERED'
@@ -291,7 +295,7 @@ const copyOrderId = async () => {
 }
 
 const formatPrice = (price: number, currency: string): string => {
-  return `${Number(price).toLocaleString()} ${currency}`
+  return formatCurrencyAmount(price, currency, true)
 }
 
 const formatDate = (dateStr: string): string => {

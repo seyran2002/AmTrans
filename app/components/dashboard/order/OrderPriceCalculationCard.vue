@@ -13,7 +13,27 @@
         </h4>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 flex-wrap justify-end">
+        <!-- Currency Switcher Buttons (AMD / RUB) -->
+        <div class="inline-flex items-center p-0.5 bg-slate-200/60 border border-slate-200/80 rounded-xl shadow-inner">
+          <button
+            type="button"
+            class="px-2.5 py-1 text-xs font-bold rounded-lg transition-all select-none focus:outline-none cursor-pointer"
+            :class="selectedCurrency === 'AMD' ? 'bg-primary text-white' : 'text-slate-600 hover:text-slate-900'"
+            @click="selectedCurrency = 'AMD'"
+          >
+            AMD
+          </button>
+          <button
+            type="button"
+            class="px-2.5 py-1 text-xs font-bold rounded-lg transition-all select-none focus:outline-none cursor-pointer"
+            :class="selectedCurrency === 'RUB' ? 'bg-primary text-white' : 'text-slate-600 hover:text-slate-900'"
+            @click="selectedCurrency = 'RUB'"
+          >
+            RUB
+          </button>
+        </div>
+
         <!-- Locked Tariff Badge -->
         <span
           v-if="isLocked || tariffRateAtBooking"
@@ -24,15 +44,6 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
           </svg>
           <span>{{ t('orders.lockedPrice') }}</span>
-        </span>
-
-        <!-- Divisor badge -->
-        <span
-          v-if="volumetricDivisor"
-          class="text-[11px] font-medium text-slate-500 bg-white/80 border border-slate-200/80 px-2 py-0.5 rounded-md"
-          :title="t('orders.volumetricFormula').replace('{divisor}', String(volumetricDivisor))"
-        >
-          Divisor: {{ volumetricDivisor }}
         </span>
       </div>
     </div>
@@ -75,19 +86,9 @@
       <!-- Weight metrics 3-col grid -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
         <!-- 1. Actual Weight -->
-        <div
-          :class="[
-            'p-3 rounded-xl border transition-all',
-            !isVolumetricLarger
-              ? 'bg-primary/5 border-primary/25 ring-1 ring-primary/20'
-              : 'bg-white/80 border-slate-200/80'
-          ]"
-        >
+        <div class="p-3 rounded-xl border transition-all bg-white/80 border-slate-200/80">
           <div class="flex items-center justify-between">
             <span class="text-[11px] font-semibold text-slate-500">{{ t('orders.actualWeight') }}</span>
-            <span v-if="!isVolumetricLarger" class="text-[10px] font-bold text-primary bg-primary/10 px-1.5 py-0.5 rounded">
-              {{ t('orders.largerWeightApplied') }}
-            </span>
           </div>
           <p class="text-sm sm:text-base font-bold text-slate-900 mt-1">
             {{ numericWeight.toFixed(2) }} <span class="text-xs font-semibold text-slate-500">kg</span>
@@ -95,19 +96,9 @@
         </div>
 
         <!-- 2. Volumetric Weight -->
-        <div
-          :class="[
-            'p-3 rounded-xl border transition-all',
-            isVolumetricLarger
-              ? 'bg-primary/5 border-primary/25 ring-1 ring-primary/20'
-              : 'bg-white/80 border-slate-200/80'
-          ]"
-        >
+        <div class="p-3 rounded-xl border transition-all bg-white/80 border-slate-200/80">
           <div class="flex items-center justify-between">
             <span class="text-[11px] font-semibold text-slate-500">{{ t('orders.volumetricWeight') }}</span>
-            <span v-if="isVolumetricLarger" class="text-[10px] font-bold text-primary bg-primary/10 px-1.5 py-0.5 rounded">
-              {{ t('orders.largerWeightApplied') }}
-            </span>
           </div>
           <p class="text-sm sm:text-base font-bold text-slate-900 mt-1">
             {{ volumetricWeight.toFixed(2) }} <span class="text-xs font-semibold text-slate-500">kg</span>
@@ -143,7 +134,7 @@
               <span>{{ (isLocked || tariffRateAtBooking) ? t('orders.tariffAtBooking') : t('orders.tariffPerKg') }}:</span>
             </span>
             <span class="font-bold text-slate-900">
-              {{ formatPrice(tariffPricePerKg) }} AMD / kg
+              {{ formatCurrencyAmount(tariffPricePerKg, 'AMD') }} AMD / kg
             </span>
             <span class="text-slate-400">×</span>
             <span class="font-bold text-slate-900">{{ (billableWeight ?? chargeableWeight)?.toFixed(2) }} kg</span>
@@ -155,11 +146,19 @@
             </span>
             <div class="inline-flex items-baseline gap-1 px-3 py-1 bg-primary text-white rounded-xl shadow-sm">
               <span class="text-base sm:text-lg font-black tracking-tight">
-                {{ formatPrice(calculatedOrderPrice) }}
+                {{ formatCurrencyAmount(displayedOrderPrice, selectedCurrency) }}
               </span>
-              <span class="text-xs font-bold text-white/90">AMD</span>
+              <span class="text-xs font-bold text-white/90">{{ selectedCurrency }}</span>
             </div>
           </div>
+        </div>
+
+        <!-- Exchange rate notice when RUB is selected -->
+        <div
+          v-if="selectedCurrency === 'RUB' && exchangeRate"
+          class="flex items-center justify-end gap-1.5 text-[11px] text-slate-500 font-medium"
+        >
+          <span>1 RUB ≈ {{ exchangeRate }} AMD</span>
         </div>
 
         <!-- Locked price info notice (when tariff is locked at booking) -->
@@ -184,7 +183,7 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
           <span class="font-medium">
-            {{ t('orders.minimumPrice').replace('{amount}', formatPrice(minimumPrice) + ' AMD') }}
+            {{ t('orders.minimumPrice').replace('{amount}', formatCurrencyAmount(minimumPrice, 'AMD', true)) }}
           </span>
         </div>
       </div>
@@ -193,14 +192,15 @@
 </template>
 
 <script setup lang="ts">
+import { ref, computed } from 'vue'
 import { useI18n } from '~/composables/useI18n'
+import { roundCurrencyAmount, formatCurrencyAmount } from '~/utils/currency'
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     loading?: boolean
     hasRoute?: boolean
     isRouteTariffMissing?: boolean
-    volumetricDivisor: number
     numericWeight: number | null
     volumetricWeight: number | null
     chargeableWeight: number | null
@@ -212,6 +212,7 @@ withDefaults(
     formatPrice?: (price?: number | string | null) => string
     isLocked?: boolean
     tariffRateAtBooking?: number | null
+    exchangeRate?: number | null
   }>(),
   {
     loading: false,
@@ -219,12 +220,26 @@ withDefaults(
     isRouteTariffMissing: false,
     billableWeight: null,
     minimumPrice: null,
-    formatPrice: (p?: number | string | null) => (p != null ? String(p) : '0'),
+    formatPrice: (p?: number | string | null) => (p != null ? formatCurrencyAmount(p, 'AMD') : '0'),
     isLocked: false,
-    tariffRateAtBooking: null
+    tariffRateAtBooking: null,
+    exchangeRate: null
   }
 )
 
 const { t } = useI18n()
+
+const selectedCurrency = ref<'AMD' | 'RUB'>('AMD')
+
+const displayedOrderPrice = computed<number | null>(() => {
+  if (props.calculatedOrderPrice === null || props.calculatedOrderPrice === undefined) {
+    return null
+  }
+  if (selectedCurrency.value === 'RUB' && props.exchangeRate && props.exchangeRate > 0) {
+    // RUB price = AMD price / RUB-to-AMD exchange rate, rounded to whole rubles
+    return roundCurrencyAmount(props.calculatedOrderPrice / props.exchangeRate, 'RUB')
+  }
+  return roundCurrencyAmount(props.calculatedOrderPrice, 'AMD')
+})
 </script>
 

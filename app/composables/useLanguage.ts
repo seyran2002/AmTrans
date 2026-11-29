@@ -1,4 +1,5 @@
 import { computed, ref, onMounted, onUnmounted } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from '~/composables/useI18n'
 
 export interface LocaleOption {
@@ -58,6 +59,9 @@ export const LOCALES: LocaleOption[] = [
 
 export function useLanguage() {
   const { currentLanguage, setLanguage } = useI18n()
+  const router = useRouter()
+  const route = useRoute()
+  const switchLocalePath = useSwitchLocalePath()
 
   const isOpen = ref(false)
   const menuRef = ref<HTMLElement | null>(null)
@@ -73,6 +77,11 @@ export function useLanguage() {
   const select = (code: LocaleOption['code']) => {
     setLanguage(code)
     isOpen.value = false
+    // Navigate programmatically via router.replace (SPA navigation, no full reload)
+    const newPath = switchLocalePath(code)
+    if (newPath) {
+      router.replace({ path: newPath, query: route.query })
+    }
   }
 
   const handleClickOutside = (e: MouseEvent) => {

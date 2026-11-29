@@ -87,18 +87,23 @@ export function useOrders() {
         formData.append('receiverId', payload.receiverId)
       }
 
-      formData.append('productPrice', String(payload.productPrice))
       if (payload.price !== undefined && payload.price !== null) {
         formData.append('price', String(payload.price))
       }
-      formData.append('currency', payload.currency)
-      formData.append('marketName', payload.marketName)
-      formData.append('productDescription', payload.productDescription)
-      formData.append('pieceCount', String(payload.pieceCount))
-      formData.append('weight', String(payload.weight))
-      formData.append('length', String(payload.length))
-      formData.append('width', String(payload.width))
-      formData.append('height', String(payload.height))
+      if (payload.rate !== undefined && payload.rate !== null) {
+        formData.append('rate', String(payload.rate))
+      }
+      formData.append('currency', payload.currency || 'AMD')
+      formData.append('marketName', payload.marketName ?? '')
+
+      if (payload.products && Array.isArray(payload.products)) {
+        formData.append('products', JSON.stringify(payload.products))
+      }
+
+      if (payload.packages && Array.isArray(payload.packages)) {
+        formData.append('packages', JSON.stringify(payload.packages))
+      }
+
       if (payload.isNew !== undefined) {
         formData.append('isNew', String(payload.isNew))
       }
@@ -179,11 +184,11 @@ export function useOrders() {
         formData.append('receiverId', payload.receiverId || '')
       }
 
-      if (payload.productPrice !== undefined) {
-        formData.append('productPrice', String(payload.productPrice))
-      }
       if (payload.price !== undefined && payload.price !== null) {
         formData.append('price', String(payload.price))
+      }
+      if (payload.rate !== undefined && payload.rate !== null) {
+        formData.append('rate', String(payload.rate))
       }
       if (payload.currency !== undefined) {
         formData.append('currency', payload.currency)
@@ -191,23 +196,11 @@ export function useOrders() {
       if (payload.marketName !== undefined) {
         formData.append('marketName', payload.marketName)
       }
-      if (payload.productDescription !== undefined) {
-        formData.append('productDescription', payload.productDescription)
+      if (payload.products && Array.isArray(payload.products)) {
+        formData.append('products', JSON.stringify(payload.products))
       }
-      if (payload.pieceCount !== undefined) {
-        formData.append('pieceCount', String(payload.pieceCount))
-      }
-      if (payload.weight !== undefined) {
-        formData.append('weight', String(payload.weight))
-      }
-      if (payload.length !== undefined) {
-        formData.append('length', String(payload.length))
-      }
-      if (payload.width !== undefined) {
-        formData.append('width', String(payload.width))
-      }
-      if (payload.height !== undefined) {
-        formData.append('height', String(payload.height))
+      if (payload.packages && Array.isArray(payload.packages)) {
+        formData.append('packages', JSON.stringify(payload.packages))
       }
       if (payload.isNew !== undefined) {
         formData.append('isNew', String(payload.isNew))

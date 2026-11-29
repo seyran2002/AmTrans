@@ -200,11 +200,25 @@ export function getStatusDefinitions(t: (key: string) => string): Record<string,
       dotClass: 'bg-blue-500',
       stage: 'normal'
     },
-    FOREIGN_WAREHOUSE: {
-      label: t('howToUse.statuses.FOREIGN_WAREHOUSE.label'),
-      description: t('howToUse.statuses.FOREIGN_WAREHOUSE.description'),
+    ORIGIN_OFFICE: {
+      label: t('howToUse.statuses.ORIGIN_OFFICE.label'),
+      description: t('howToUse.statuses.ORIGIN_OFFICE.description'),
       variant: 'secondary',
       dotClass: 'bg-secondary',
+      stage: 'normal'
+    },
+    MOSCOW_OFFICE: {
+      label: t('howToUse.statuses.MOSCOW_OFFICE.label'),
+      description: t('howToUse.statuses.MOSCOW_OFFICE.description'),
+      variant: 'secondary',
+      dotClass: 'bg-secondary',
+      stage: 'normal'
+    },
+    AIRPORT: {
+      label: t('howToUse.statuses.AIRPORT.label'),
+      description: t('howToUse.statuses.AIRPORT.description'),
+      variant: 'info',
+      dotClass: 'bg-sky-500',
       stage: 'normal'
     },
     IN_TRANSIT: {
@@ -212,6 +226,13 @@ export function getStatusDefinitions(t: (key: string) => string): Record<string,
       description: t('howToUse.statuses.IN_TRANSIT.description'),
       variant: 'warning',
       dotClass: 'bg-amber-500',
+      stage: 'normal'
+    },
+    YEREVAN_OFFICE: {
+      label: t('howToUse.statuses.YEREVAN_OFFICE.label'),
+      description: t('howToUse.statuses.YEREVAN_OFFICE.description'),
+      variant: 'primary',
+      dotClass: 'bg-primary',
       stage: 'normal'
     },
     ARRIVED: {

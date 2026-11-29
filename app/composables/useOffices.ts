@@ -5,7 +5,7 @@ import type { Office, CreateOfficePayload, UpdateOfficePayload, OperatorUser } f
 export function useOffices() {
   const { apiFetch } = useApi()
 
-  const offices = ref<Office[]>([])
+  const offices = useState<Office[]>('offices_list', () => [])
   const isLoading = ref<boolean>(false)
   const isSubmitting = ref<boolean>(false)
   const isDeleting = ref<boolean>(false)

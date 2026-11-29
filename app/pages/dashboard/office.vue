@@ -59,6 +59,16 @@ const handleOpenOperatorsModal = (office: Office) => {
   isOperatorsModalOpen.value = true
 }
 
+const handleOperatorsUpdated = async () => {
+  await fetchOffices()
+  if (selectedOfficeForOperators.value) {
+    const updated = offices.value.find(o => o.id === selectedOfficeForOperators.value?.id)
+    if (updated) {
+      selectedOfficeForOperators.value = updated
+    }
+  }
+}
+
 // Search and filter queries
 const searchQuery = ref('')
 const selectedCountryFilter = ref<string>('')
@@ -339,7 +349,7 @@ onMounted(async () => {
       :is-open="isOperatorsModalOpen"
       :office="selectedOfficeForOperators"
       @close="isOperatorsModalOpen = false"
-      @updated="showNotification(t('office.operatorAssignedSuccess'))"
+      @updated="handleOperatorsUpdated"
     />
   </div>
 </template>

@@ -173,17 +173,9 @@ const touched = reactive({
   pricePerKg: false
 })
 
-const formatOfficeOption = (office: Office): string => {
-  const country = office.country
-  const countryName = country
-    ? (currentLanguage.value === 'hy'
-        ? (country.hyName || country.enName)
-        : currentLanguage.value === 'ru'
-          ? (country.ruName || country.enName)
-          : (country.enName || country.hyName))
-    : (office.countryName || '')
-  return [office.city, office.province, countryName].filter(Boolean).join(', ')
-}
+const formatOfficeOption = (office: Office): string => (
+  [office.fullAddress, office.country?.[`${currentLanguage.value}Name`]].filter(Boolean).join(', ')
+)
 
 const originOfficeOptions = computed<SelectOption[]>(() =>
   props.offices.map(o => ({

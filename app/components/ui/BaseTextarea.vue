@@ -3,6 +3,7 @@
     <label v-if="label" :for="id" class="block text-xs font-bold uppercase tracking-wider text-primary/90">
       {{ label }}
       <span v-if="required" class="text-tertiary ml-0.5 font-bold">*</span>
+      <span v-else class="text-slate-400 normal-case font-normal ml-1">({{ t('orders.invoiceOptional') }})</span>
     </label>
 
     <div class="relative">
@@ -34,6 +35,10 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from '~/composables/useI18n'
+
+const { t } = useI18n();
+
 withDefaults(
   defineProps<{
     modelValue: string

@@ -10,11 +10,9 @@ export function useReceivers() {
   const isSubmitting = ref<boolean>(false)
   const isDeleting = ref<boolean>(false)
   const error = ref<string | null>(null)
-  const successMessage = ref<string | null>(null)
 
   const clearMessages = () => {
     error.value = null
-    successMessage.value = null
   }
 
   /**
@@ -154,7 +152,6 @@ export function useReceivers() {
     isSubmitting,
     isDeleting,
     error,
-    successMessage,
     clearMessages,
     fetchReceivers,
     createReceiver,

@@ -174,8 +174,11 @@ const statusOptions: OrderStatus[] = [
   'REGISTERED',
   'CANCELLED',
   'REJECTED',
-  'FOREIGN_WAREHOUSE',
+  'ORIGIN_OFFICE',
+  'MOSCOW_OFFICE',
+  'AIRPORT',
   'IN_TRANSIT',
+  'YEREVAN_OFFICE',
   'ARRIVED',
   'READY',  
   'DELIVERED'

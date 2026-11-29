@@ -54,6 +54,21 @@
           </svg>
           <span class="inline">Refresh</span>
         </BaseButton>
+
+        <!-- Create Order Button -->
+        <BaseButton
+          type="button"
+          variant="primary"
+          size="md"
+          :block="false"
+          class="w-full sm:w-auto !min-h-[40px] sm:!min-h-[44px]"
+          @click="isCreateModalOpen = true"
+        >
+          <svg class="w-4 h-4 sm:w-5 sm:h-5 text-white shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+          </svg>
+          <span>{{ t('orders.addOrder') }}</span>
+        </BaseButton>
       </div>
     </div>
 
@@ -79,6 +94,13 @@
         </p>
       </div>
     </div>
+
+    <!-- ── Origin Office Summary Card ────────────────────────────────────── -->
+    <OriginOfficeSummaryCard
+      v-if="activeOfficeId"
+      :office-id="activeOfficeId"
+      ref="summaryCardRef"
+    />
 
     <!-- ── Filters Component ─────────────────────────────────────────────── -->
     <ManageOrderFilters
@@ -222,6 +244,14 @@
       </div>
     </div>
 
+    <!-- ── Operator Order Modal ──────────────────────────────────────────── -->
+    <OperatorOrderModal
+      :is-open="isCreateModalOpen"
+      :default-from-office-id="activeOfficeId || undefined"
+      @close="isCreateModalOpen = false"
+      @success="handleOrderCreated"
+    />
+
   </div>
 </template>
 
@@ -236,6 +266,8 @@ import BaseSelect, { type SelectOption } from '~/components/ui/BaseSelect.vue'
 import AlertBanner from '~/components/ui/AlertBanner.vue'
 import ManageOrderFilters from '~/components/dashboard/ManageOrderFilters.vue'
 import ManageOrderCard from '~/components/dashboard/ManageOrderCard.vue'
+import OperatorOrderModal from '~/components/dashboard/OperatorOrderModal.vue'
+import OriginOfficeSummaryCard from '~/components/dashboard/manage-orders/OriginOfficeSummaryCard.vue'
 import type { Office } from '~/types/office'
 
 definePageMeta({
@@ -256,6 +288,19 @@ const {
   fetchOrdersByOffice,
   resetFilters
 } = useManageOrders()
+
+const isCreateModalOpen = ref(false)
+const summaryCardRef = ref<InstanceType<typeof OriginOfficeSummaryCard> | null>(null)
+
+const handleOrderCreated = async () => {
+  isCreateModalOpen.value = false
+  if (activeOfficeId.value) {
+    await Promise.all([
+      fetchOrdersByOffice(activeOfficeId.value),
+      summaryCardRef.value?.refresh()
+    ])
+  }
+}
 
 const pendingEstimateOrders = computed(() => {
   return filteredOrders.value.filter(o => o.status === 'PENDING_ESTIMATE')
@@ -306,7 +351,10 @@ const handleOfficeChange = async (newOfficeId: string) => {
 
 const handleRefresh = async () => {
   if (activeOfficeId.value) {
-    await fetchOrdersByOffice(activeOfficeId.value)
+    await Promise.all([
+      fetchOrdersByOffice(activeOfficeId.value),
+      summaryCardRef.value?.refresh()
+    ])
   }
 }
 

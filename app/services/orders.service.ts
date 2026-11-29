@@ -1,5 +1,12 @@
 import { useApi } from '~/composables/useApi'
-import type { Order, SubmitEstimatePayload, OrderStatus } from '~/types/order'
+import type {
+  Order,
+  SubmitEstimatePayload,
+  OrderStatus,
+  CreatePaymentPayload,
+  CreatePaymentResponse,
+  OriginOfficeSummary
+} from '~/types/order'
 
 /**
  * Orders Service
@@ -79,6 +86,93 @@ export const ordersService = {
     return await apiFetch<Order>(`/orders/${orderId}/estimate/cancel`, {
       method: 'POST'
     })
+  },
+
+  /**
+   * Operator or Admin creates an order (registered or guest customer).
+   * POST /orders/operator
+   */
+  async createByOperator(formData: FormData): Promise<Order> {
+    const { getApiUrl } = useApi()
+    const token = useCookie<string | null>('auth_token')
+
+    const baseUrl = getApiUrl()
+    const headers: Record<string, string> = {}
+    if (token.value) {
+      headers['Authorization'] = `Bearer ${token.value}`
+    }
+
+    const response = await fetch(`${baseUrl}/orders/operator`, {
+      method: 'POST',
+      headers,
+      body: formData
+    })
+
+    if (!response.ok) {
+      const errBody = await response.json().catch(() => ({}))
+      const serverMsg = errBody?.message
+      const msg = Array.isArray(serverMsg)
+        ? serverMsg.join(', ')
+        : (typeof serverMsg === 'string' ? serverMsg : 'Failed to create order by operator.')
+      throw new Error(msg)
+    }
+
+    return await response.json()
+  },
+
+  /**
+   * Fetches the current RUB → AMD exchange rate from Central Bank of Armenia (cb.am).
+   * URL: https://cb.am/latest.json.php?currency=RUB
+   * Returns numeric exchange rate (e.g. 4.3698) or null on failure.
+   */
+  async getRubExchangeRate(): Promise<number | null> {
+    try {
+      const response = await fetch('https://cb.am/latest.json.php?currency=RUB')
+      if (!response.ok) {
+        throw new Error(`Failed to fetch exchange rate: ${response.statusText}`)
+      }
+      const data = await response.json()
+      if (data && data.RUB !== undefined) {
+        const rate = parseFloat(data.RUB)
+        if (!isNaN(rate) && rate > 0) {
+          return rate
+        }
+      }
+      return null
+    } catch (err) {
+      console.error('Error fetching RUB exchange rate from cb.am:', err)
+      return null
+    }
+  },
+
+  /**
+   * Registers a payment for an order.
+   * POST /orders/:orderId/payments
+   */
+  async createPayment(
+    orderId: string,
+    payload: CreatePaymentPayload
+  ): Promise<CreatePaymentResponse> {
+    const { apiFetch } = useApi()
+
+    return await apiFetch<CreatePaymentResponse>(`/orders/${orderId}/payments`, {
+      method: 'POST',
+      body: payload
+    })
+  },
+
+  /**
+   * Fetches origin office summary (total packages quantity and total actual weight).
+   * GET /orders/by-office/:officeId/origin-summary
+   */
+  async getOriginOfficeSummary(officeId: string): Promise<OriginOfficeSummary> {
+    const { apiFetch } = useApi()
+
+    return await apiFetch<OriginOfficeSummary>(`/orders/by-office/${officeId}/origin-summary`, {
+      method: 'GET'
+    })
   }
 }
+
+export const getRubExchangeRate = ordersService.getRubExchangeRate
 

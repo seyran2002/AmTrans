@@ -14,14 +14,13 @@ definePageMeta({
   layout: 'dashboard'
 })
 
-const { t, currentLanguage } = useI18n()
+const { t } = useI18n()
 const {
   receivers,
   isLoading,
   isSubmitting,
   isDeleting,
   error,
-  successMessage,
   clearMessages,
   fetchReceivers,
   createReceiver,
@@ -48,14 +47,6 @@ const showNotification = (msg: string, isError = false) => {
     pageSuccessMessage.value = msg
     setTimeout(() => { pageSuccessMessage.value = null }, 4000)
   }
-}
-
-const formatDocumentType = (receiver: Receiver): string => {
-  if (currentLanguage.value === 'hy' && receiver.hyDocumentType) return receiver.hyDocumentType
-  if (currentLanguage.value === 'en' && receiver.enDocumentType) return receiver.enDocumentType
-  if (currentLanguage.value === 'ru' && receiver.ruDocumentType) return receiver.ruDocumentType
-
-  return receiver.enDocumentType || receiver.hyDocumentType || receiver.ruDocumentType || receiver.documentType || '-'
 }
 
 // Open modal for creating
@@ -217,9 +208,6 @@ onMounted(() => {
             <tr class="border-b border-slate-100 text-xs font-bold text-slate-400 uppercase tracking-wider bg-slate-50/50">
               <th class="py-3.5 sm:py-4 px-4 sm:px-6 rounded-l-2xl">{{ t('receivers.firstName') }}</th>
               <th class="py-3.5 sm:py-4 px-4 sm:px-6">{{ t('receivers.lastName') }}</th>
-              <th class="py-3.5 sm:py-4 px-4 sm:px-6">{{ t('receivers.documentType') }}</th>
-              <th class="py-3.5 sm:py-4 px-4 sm:px-6">{{ t('receivers.documentNumber') }}</th>
-              <th class="py-3.5 sm:py-4 px-4 sm:px-6">{{ t('receivers.address') }}</th>
               <th class="py-3.5 sm:py-4 px-4 sm:px-6">{{ t('receivers.phoneNumber') }}</th>
               <th class="py-3.5 sm:py-4 px-4 sm:px-6 text-right rounded-r-2xl">{{ t('receivers.actions') }}</th>
             </tr>
@@ -243,23 +231,6 @@ onMounted(() => {
               <!-- Last Name -->
               <td class="py-4 px-6">
                 {{ receiver.lastName }}
-              </td>
-
-              <!-- Document Type -->
-              <td class="py-4 px-6">
-                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200">
-                  {{ formatDocumentType(receiver) }}
-                </span>
-              </td>
-
-              <!-- Document Number -->
-              <td class="py-4 px-6 font-mono text-xs text-slate-800 font-bold">
-                {{ receiver.documentNumber }}
-              </td>
-
-              <!-- Address -->
-              <td class="py-4 px-6 text-slate-600 max-w-xs truncate" :title="receiver.address">
-                {{ receiver.address }}
               </td>
 
               <!-- Phone Number -->

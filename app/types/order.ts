@@ -8,8 +8,11 @@ export type OrderStatus =
   | 'REGISTERED'
   | 'CANCELLED'
   | 'REJECTED'
-  | 'FOREIGN_WAREHOUSE'
+  | 'ORIGIN_OFFICE'
+  | 'MOSCOW_OFFICE'
+  | 'AIRPORT'
   | 'IN_TRANSIT'
+  | 'YEREVAN_OFFICE'
   | 'ARRIVED'
   | 'READY'
   | 'DELIVERED'
@@ -22,8 +25,11 @@ export const ORDER_STATUSES: OrderStatus[] = [
   'REGISTERED',
   'CANCELLED',
   'REJECTED',
-  'FOREIGN_WAREHOUSE',
+  'ORIGIN_OFFICE',
+  'MOSCOW_OFFICE',
+  'AIRPORT',
   'IN_TRANSIT',
+  'YEREVAN_OFFICE',
   'ARRIVED',
   'READY',
   'DELIVERED'
@@ -73,6 +79,9 @@ export interface Order {
   price?: number
   totalPrice?: number | null
   tariffRateAtBooking?: number | null
+  rate?: number | null
+  payments?: Payment[]
+  paymentSummary?: PaymentSummary | null
   billableWeight?: number | null
   estimatedPrice?: number | null
   estimatedById?: string | null
@@ -85,17 +94,11 @@ export interface Order {
   } | null
   productPrice: number
   currency: OrderCurrency
-  marketName: string
-  productDescription: string
-  pieceCount: number
-  weight: number
-  length: number
-  width: number
-  height: number
+  marketName?: string
+  productDescription?: string | null
   invoiceUrl?: string | null
   qrCode?: string | null
   comment?: string | null
-  tnVedCode?: string | null
   isNew?: boolean
   createdAt: string
   updatedAt?: string
@@ -104,6 +107,46 @@ export interface Order {
   receiver?: Receiver | null
   user?: OrderUser
   trackingNumber?: string
+  packages?: OrderPackageItem[]
+  products?: OrderProductItem[]
+
+  // Guest Owner details
+  guestFirstName?: string | null
+  guestLastName?: string | null
+  guestPhoneNumber?: string | null
+  guestEmail?: string | null
+  guestHyDocumentType?: string | null
+  guestEnDocumentType?: string | null
+  guestRuDocumentType?: string | null
+  guestDocumentNumber?: string | null
+  guestIsIndividual?: boolean | null
+  guestCompanyName?: string | null
+  guestTaxpayerId?: string | null
+
+  // Guest Receiver details
+  guestReceiverFirstName?: string | null
+  guestReceiverLastName?: string | null
+  guestReceiverPhoneNumber?: string | null
+}
+
+/** Individual product item within an order */
+export interface OrderProductItem {
+  id?: string
+  name: string
+  weight: number
+  price?: number | null
+  tnVedCode?: string | null
+  sortOrder?: number
+}
+
+/** Individual package dimensions within an order */
+export interface OrderPackageItem {
+  id?: string
+  weight: number
+  length: number
+  width: number
+  height: number
+  sortOrder?: number
 }
 
 /** Payload submitted to POST /orders/:id/estimate */
@@ -117,17 +160,13 @@ export interface CreateOrderPayload {
   fromOfficeId: string
   toOfficeId: string
   receiverId?: string | null
-  productPrice: number
   price?: number
-  currency: OrderCurrency
-  marketName: string
-  productDescription: string
-  pieceCount: number
+  rate?: number | null
+  currency?: OrderCurrency
+  marketName?: string
+  products: OrderProductItem[]
+  packages: OrderPackageItem[]
   comment?: string
-  weight: number
-  length: number
-  width: number
-  height: number
   isNew?: boolean
   invoice?: File | null
 }
@@ -138,19 +177,58 @@ export interface UpdateOrderPayload {
   toOfficeId?: string
   receiverId?: string | null
   price?: number
-  productPrice?: number
+  rate?: number | null
   currency?: OrderCurrency
   marketName?: string
-  productDescription?: string
-  pieceCount?: number
+  products?: OrderProductItem[]
+  packages?: OrderPackageItem[]
   comment?: string | null
-  weight?: number
-  length?: number
-  width?: number
-  height?: number
   isNew?: boolean
   invoice?: File | null
   tnVedCode?: string | null
   status?: OrderStatus
 }
+
+export type PaymentStatus = 'UNPAID' | 'PARTIALLY_PAID' | 'PAID'
+
+export interface PaymentSummary {
+  orderTotalAMD: string
+  totalPaidAMD: string
+  remainingAMD: string
+  remainingRUB: string
+  paymentStatus: PaymentStatus
+}
+
+export interface Payment {
+  id: string
+  orderId: string
+  amount: number | string
+  currency: 'AMD' | 'RUB'
+  createdById: string
+  createdAt: string
+  paymentSummary?: PaymentSummary
+}
+
+export interface CreatePaymentPayload {
+  amount: number
+  currency: 'AMD' | 'RUB'
+}
+
+export interface CreatePaymentResponse {
+  id: string
+  orderId: string
+  amount: string
+  currency: 'AMD' | 'RUB'
+  createdById: string
+  createdAt: string
+  paymentSummary: PaymentSummary
+}
+
+export interface OriginOfficeSummary {
+  officeId: string
+  status: string
+  totalPackagesQuantity: number
+  totalActualWeight: number
+}
+
 

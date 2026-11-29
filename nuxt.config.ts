@@ -50,7 +50,6 @@ export default defineNuxtConfig({
     },
   },
   routeRules: {
-    '/admin/support-chat': { redirect: '/dashboard/support-chat' },
     '/hy': { redirect: { to: '/', statusCode: 301 } },
     '/hy/**': { redirect: { to: '/**', statusCode: 301 } },
   },

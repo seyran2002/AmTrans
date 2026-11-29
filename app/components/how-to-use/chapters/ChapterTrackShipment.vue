@@ -209,8 +209,11 @@ const selectedStatusKey = ref('IN_TRANSIT')
 const normalKeys = [
   'UNDER_REVIEW',
   'REGISTERED',
-  'FOREIGN_WAREHOUSE',
+  'ORIGIN_OFFICE',
+  'MOSCOW_OFFICE',
+  'AIRPORT',
   'IN_TRANSIT',
+  'YEREVAN_OFFICE',
   'ARRIVED',
   'READY',
   'DELIVERED'

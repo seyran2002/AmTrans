@@ -1,8 +1,21 @@
-import { reactive, ref } from 'vue'
+import { reactive, ref, watch } from 'vue'
 import { useI18n } from '~/composables/useI18n'
-import type { Order, CreateOrderPayload, UpdateOrderPayload, OrderCurrency } from '~/types/order'
+import type { Order, CreateOrderPayload, UpdateOrderPayload, OrderCurrency, OrderPackageItem, OrderProductItem } from '~/types/order'
 
 export type RecipientType = 'myself' | 'another'
+
+export interface OrderProductFormItem {
+  name: string
+  weight: string
+  price?: string
+}
+
+export interface OrderPackageFormItem {
+  weight: string
+  length: string
+  width: string
+  height: string
+}
 
 export interface OrderFormState {
   recipientType: RecipientType
@@ -10,17 +23,20 @@ export interface OrderFormState {
   fromOfficeId: string
   toOfficeId: string
   marketName: string
-  productDescription: string
+  products: OrderProductFormItem[]
+  productDescription?: string
   productPrice: string
   currency: OrderCurrency
-  pieceCount: string
   isNew: boolean
-  weight: string
-  length: string
-  width: string
-  height: string
+  packages: OrderPackageFormItem[]
   comment: string
   invoice: File | null
+  // Legacy fields preserved for backward compatibility
+  pieceCount?: string
+  weight?: string
+  length?: string
+  width?: string
+  height?: string
 }
 
 export function useOrderForm() {
@@ -32,15 +48,16 @@ export function useOrderForm() {
     fromOfficeId: '',
     toOfficeId: '',
     marketName: '',
+    products: [
+      { name: '', weight: '', price: '' }
+    ],
     productDescription: '',
     productPrice: '',
     currency: 'USD',
-    pieceCount: '1',
     isNew: true,
-    weight: '',
-    length: '',
-    width: '',
-    height: '',
+    packages: [
+      { weight: '', length: '', width: '', height: '' }
+    ],
     comment: '',
     invoice: null
   })
@@ -48,8 +65,40 @@ export function useOrderForm() {
   const errors = reactive<Record<string, string>>({})
   const fileInputRef = ref<HTMLInputElement | null>(null)
 
+  // Clear marketName error if isNew is toggled to false (used)
+  watch(
+    () => form.isNew,
+    (isNew) => {
+      if (!isNew && errors.marketName) {
+        delete errors.marketName
+      }
+    }
+  )
+
   const clearErrors = () => {
     Object.keys(errors).forEach(key => delete errors[key])
+  }
+
+  const addPackage = () => {
+    form.packages.push({ weight: '', length: '', width: '', height: '' })
+  }
+
+  const removePackage = (index: number) => {
+    if (form.packages.length > 1) {
+      form.packages.splice(index, 1)
+      clearErrors()
+    }
+  }
+
+  const addProduct = () => {
+    form.products.push({ name: '', weight: '', price: '' })
+  }
+
+  const removeProduct = (index: number) => {
+    if (form.products.length > 1) {
+      form.products.splice(index, 1)
+      clearErrors()
+    }
   }
 
   const resetForm = () => {
@@ -59,15 +108,16 @@ export function useOrderForm() {
     form.fromOfficeId = ''
     form.toOfficeId = ''
     form.marketName = ''
+    form.products = [
+      { name: '', weight: '', price: '' }
+    ]
     form.productDescription = ''
     form.productPrice = ''
     form.currency = 'USD'
-    form.pieceCount = '1'
     form.isNew = true
-    form.weight = ''
-    form.length = ''
-    form.width = ''
-    form.height = ''
+    form.packages = [
+      { weight: '', length: '', width: '', height: '' }
+    ]
     form.comment = ''
     form.invoice = null
     if (fileInputRef.value) {
@@ -86,14 +136,34 @@ export function useOrderForm() {
       form.productDescription = order.productDescription || ''
       form.productPrice = order.productPrice !== undefined ? String(order.productPrice) : ''
       form.currency = order.currency || 'USD'
-      form.pieceCount = order.pieceCount !== undefined && order.pieceCount !== null ? String(order.pieceCount) : '1'
       form.isNew = order.isNew !== undefined ? order.isNew : true
-      form.weight = order.weight !== undefined ? String(order.weight) : ''
-      form.length = order.length !== undefined ? String(order.length) : ''
-      form.width = order.width !== undefined ? String(order.width) : ''
-      form.height = order.height !== undefined ? String(order.height) : ''
       form.comment = order.comment || ''
       form.invoice = null
+
+      if (order.products && Array.isArray(order.products) && order.products.length > 0) {
+        form.products = order.products.map(p => ({
+          name: p.name || '',
+          weight: p.weight !== undefined && p.weight !== null ? String(p.weight) : '',
+          price: p.price !== undefined && p.price !== null ? String(p.price) : ''
+        }))
+      } else {
+        form.products = [
+          { name: '', weight: '', price: '' }
+        ]
+      }
+
+      if (order.packages && Array.isArray(order.packages) && order.packages.length > 0) {
+        form.packages = order.packages.map(p => ({
+          weight: p.weight !== undefined && p.weight !== null ? String(p.weight) : '',
+          length: p.length !== undefined && p.length !== null ? String(p.length) : '',
+          width: p.width !== undefined && p.width !== null ? String(p.width) : '',
+          height: p.height !== undefined && p.height !== null ? String(p.height) : ''
+        }))
+      } else {
+        form.packages = [
+          { weight: '', length: '', width: '', height: '' }
+        ]
+      }
     } else {
       resetForm()
     }
@@ -160,55 +230,69 @@ export function useOrderForm() {
       isValid = false
     }
 
-    if (!form.marketName.trim()) {
+    // marketName is required only when item is new
+    if (form.isNew && !form.marketName.trim()) {
       errors.marketName = t('orders.errMarketNameRequired')
       isValid = false
     }
 
-    if (!form.productDescription.trim()) {
-      errors.productDescription = t('orders.errProductDescriptionRequired')
+    // ── Product validation ──────────────────────────────────────────────────
+    if (!form.products || form.products.length === 0) {
+      errors.products = t('orders.errProductRequired') || 'At least one product is required'
       isValid = false
+    } else {
+      form.products.forEach((prod, index) => {
+        if (!prod.name || !prod.name.trim()) {
+          errors[`product_${index}_name`] = t('orders.errProductNameRequired') || 'Product name is required'
+          isValid = false
+        }
+
+        const weight = parseFloat(prod.weight)
+        if (!prod.weight || isNaN(weight) || weight <= 0) {
+          errors[`product_${index}_weight`] = t('orders.errProductWeightRequired') || 'A valid product weight is required'
+          isValid = false
+        }
+
+        if (prod.price && prod.price.trim() !== '') {
+          const price = parseFloat(prod.price)
+          if (isNaN(price) || price < 0) {
+            errors[`product_${index}_price`] = t('orders.errProductPriceInvalid') || 'Product price must be non-negative'
+            isValid = false
+          }
+        }
+      })
     }
 
-    const price = parseFloat(form.productPrice)
-    if (!form.productPrice || isNaN(price) || price < 0) {
-      errors.productPrice = t('orders.errProductPriceRequired')
+    // ── Package validation ──────────────────────────────────────────────────
+    if (!form.packages || form.packages.length === 0) {
+      errors.packages = t('orders.errPackageRequired') || 'At least one package is required'
       isValid = false
-    }
+    } else {
+      form.packages.forEach((pkg, index) => {
+        const weight = parseFloat(pkg.weight)
+        if (!pkg.weight || isNaN(weight) || weight <= 0) {
+          errors[`package_${index}_weight`] = t('orders.errWeightRequired')
+          isValid = false
+        }
 
-    if (!form.currency) {
-      errors.currency = t('orders.errCurrencyRequired')
-      isValid = false
-    }
+        const length = parseFloat(pkg.length)
+        if (!pkg.length || isNaN(length) || length <= 0) {
+          errors[`package_${index}_length`] = t('orders.errLengthRequired')
+          isValid = false
+        }
 
-    const pieces = Number(form.pieceCount)
-    if (!form.pieceCount || isNaN(pieces) || pieces < 1 || !Number.isInteger(pieces)) {
-      errors.pieceCount = t('orders.errPieceCountRequired')
-      isValid = false
-    }
+        const width = parseFloat(pkg.width)
+        if (!pkg.width || isNaN(width) || width <= 0) {
+          errors[`package_${index}_width`] = t('orders.errWidthRequired')
+          isValid = false
+        }
 
-    const weight = parseFloat(form.weight)
-    if (!form.weight || isNaN(weight) || weight < 0) {
-      errors.weight = t('orders.errWeightRequired')
-      isValid = false
-    }
-
-    const length = parseFloat(form.length)
-    if (!form.length || isNaN(length) || length < 0) {
-      errors.length = t('orders.errLengthRequired')
-      isValid = false
-    }
-
-    const width = parseFloat(form.width)
-    if (!form.width || isNaN(width) || width < 0) {
-      errors.width = t('orders.errWidthRequired')
-      isValid = false
-    }
-
-    const height = parseFloat(form.height)
-    if (!form.height || isNaN(height) || height < 0) {
-      errors.height = t('orders.errHeightRequired')
-      isValid = false
+        const height = parseFloat(pkg.height)
+        if (!pkg.height || isNaN(height) || height <= 0) {
+          errors[`package_${index}_height`] = t('orders.errHeightRequired')
+          isValid = false
+        }
+      })
     }
 
     return isValid
@@ -217,7 +301,8 @@ export function useOrderForm() {
   const buildPayload = (
     isEditing: boolean,
     canEditAllDetails: boolean,
-    calculatedPrice: number | null
+    calculatedPrice: number | null,
+    rate?: number | null
   ): CreateOrderPayload | UpdateOrderPayload => {
     if (isEditing && !canEditAllDetails) {
       return {
@@ -225,22 +310,39 @@ export function useOrderForm() {
       }
     }
 
+    const productItems: OrderProductItem[] = form.products.map((prod, idx) => {
+      const priceVal = prod.price && `${prod.price}`.trim() !== '' ? parseFloat(prod.price) : null
+      return {
+        name: prod.name.trim(),
+        weight: parseFloat(prod.weight) || 0,
+        price: priceVal !== null && !isNaN(priceVal) ? priceVal : null,
+        sortOrder: idx
+      }
+    })
+
+    const packageItems: OrderPackageItem[] = form.packages.map((pkg, idx) => ({
+      weight: parseFloat(pkg.weight) || 0,
+      length: parseFloat(pkg.length) || 0,
+      width: parseFloat(pkg.width) || 0,
+      height: parseFloat(pkg.height) || 0,
+      sortOrder: idx
+    }))
+
     const payload: CreateOrderPayload = {
       fromOfficeId: form.fromOfficeId,
       toOfficeId: form.toOfficeId,
-      productPrice: parseFloat(form.productPrice),
       price: calculatedPrice !== null ? calculatedPrice : undefined,
-      currency: form.currency,
-      marketName: form.marketName.trim(),
-      productDescription: form.productDescription.trim(),
-      pieceCount: parseInt(form.pieceCount, 10),
+      currency: form.currency || 'USD',
+      marketName: form.isNew ? form.marketName.trim() : '',
+      products: productItems,
+      packages: packageItems,
       isNew: form.isNew,
-      weight: parseFloat(form.weight),
-      length: parseFloat(form.length),
-      width: parseFloat(form.width),
-      height: parseFloat(form.height),
       comment: form.comment.trim() || undefined,
       invoice: form.invoice || null
+    }
+
+    if (!isEditing && rate !== undefined && rate !== null) {
+      payload.rate = rate
     }
 
     if (form.recipientType === 'another' && form.receiverId) {
@@ -257,6 +359,10 @@ export function useOrderForm() {
     errors,
     fileInputRef,
     clearErrors,
+    addPackage,
+    removePackage,
+    addProduct,
+    removeProduct,
     resetForm,
     populateForm,
     triggerFileInput,
@@ -268,4 +374,3 @@ export function useOrderForm() {
     buildPayload
   }
 }
-

@@ -86,15 +86,14 @@
         <table class="w-full text-left border-collapse min-w-[950px]">
           <thead>
             <tr class="border-b border-slate-100 text-xs font-bold text-slate-400 uppercase tracking-wider bg-slate-50/50">
-              <th class="py-3.5 sm:py-4 px-3.5 sm:px-5 rounded-l-2xl">{{ t('orders.colId') }}</th>
-              <th class="py-3.5 sm:py-4 px-3.5 sm:px-5">{{ t('orders.colStatus') }}</th>
-              <th class="py-3.5 sm:py-4 px-3.5 sm:px-5">{{ t('orders.colProduct') }}</th>
-              <th class="py-3.5 sm:py-4 px-3.5 sm:px-5">{{ t('orders.colRoute') }}</th>
-              <th class="py-3.5 sm:py-4 px-3.5 sm:px-5">{{ t('orders.colPrice') }}</th>
-              <th class="py-3.5 sm:py-4 px-3.5 sm:px-5">{{ t('orders.colPieces') }}</th>
-              <th class="py-3.5 sm:py-4 px-3.5 sm:px-5">{{ t('orders.colWeight') }}</th>
-              <th class="py-3.5 sm:py-4 px-3.5 sm:px-5">{{ t('orders.colDate') }}</th>
-              <th class="py-3.5 sm:py-4 px-3.5 sm:px-5 text-right rounded-r-2xl">{{ t('orders.colActions') }}</th>
+              <th class="py-3.5 sm:py-4 px-3.5 sm:px-5 text-center rounded-l-2xl">{{ t('orders.colId') }}</th>
+              <th class="py-3.5 sm:py-4 px-3.5 sm:px-5 text-center">{{ t('orders.colStatus') }}</th>
+              <th class="py-3.5 sm:py-4 px-3.5 sm:px-5 text-center">{{ t('orders.colRoute') }}</th>
+              <th class="py-3.5 sm:py-4 px-3.5 sm:px-5 text-center">{{ t('orders.colPrice') }}</th>
+              <th class="py-3.5 sm:py-4 px-3.5 sm:px-5 text-center">{{ t('orders.colPieces') }}</th>
+              <th class="py-3.5 sm:py-4 px-3.5 sm:px-5 text-center">{{ t('orders.colWeight') }}</th>
+              <th class="py-3.5 sm:py-4 px-3.5 sm:px-5 text-center">{{ t('orders.colDate') }}</th>
+              <th class="py-3.5 sm:py-4 px-3.5 sm:px-5 text-center rounded-r-2xl">{{ t('orders.colActions') }}</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 text-sm font-medium text-slate-700">
@@ -111,16 +110,6 @@
               <!-- Status Badge -->
               <td class="py-3.5 sm:py-4 px-3.5 sm:px-5">
                 <OrderStatusBadge :status="order.status" size="sm" />
-              </td>
-
-              <!-- Product -->
-              <td class="py-3.5 sm:py-4 px-3.5 sm:px-5">
-                <div class="font-semibold text-slate-900 truncate max-w-[180px]" :title="order.marketName">
-                  {{ order.marketName }}
-                </div>
-                <div class="text-xs text-slate-500 truncate max-w-[180px]" :title="order.productDescription">
-                  {{ order.productDescription }}
-                </div>
               </td>
 
               <!-- Route -->
@@ -146,6 +135,10 @@
                   <div class="font-extrabold text-slate-900 text-sm">
                     {{ getCalculatedPrice(order) !== null ? formatCurrency(getCalculatedPrice(order)!, 'AMD') : '-' }}
                   </div>
+                  <!-- Final calculated price in RUB -->
+                  <div v-if="getCalculatedPriceRub(order) !== null" class="text-xs font-semibold text-slate-500">
+                    ≈ {{ formatCurrency(getCalculatedPriceRub(order)!, 'RUB') }}
+                  </div>
                   <!-- Suggested tariff price (estimatedPrice) -->
                   <div class="text-xs font-semibold text-amber-700">
                     {{ order.estimatedPrice!.toLocaleString() }} AMD/kg
@@ -163,6 +156,10 @@
                     </svg>
                     <span>{{ formatCurrency(Number(order.totalPrice ?? order.price ?? (order.tariffRateAtBooking * getBillableWeight(order))), 'AMD') }}</span>
                   </div>
+                  <!-- Locked price in RUB -->
+                  <div v-if="getCalculatedPriceRub(order) !== null" class="text-xs font-semibold text-slate-500">
+                    ≈ {{ formatCurrency(getCalculatedPriceRub(order)!, 'RUB') }}
+                  </div>
                   <div class="text-[11px] text-slate-500 font-medium">
                     {{ formatCurrency(+order.tariffRateAtBooking, "AMD") }}/kg
                   </div>
@@ -172,9 +169,15 @@
                 </div>
 
                 <!-- Has a final price -->
-                <span v-else-if="order.totalPrice || order.price" class="font-bold text-slate-900">
-                  {{ Number(order.totalPrice ?? order.price) ? formatCurrency(Number(order.totalPrice ?? order.price), "AMD") : "-" }}
-                </span>
+                <div v-else-if="order.totalPrice || order.price" class="space-y-0.5">
+                  <span class="font-bold text-slate-900 block">
+                    {{ Number(order.totalPrice ?? order.price) ? formatCurrency(Number(order.totalPrice ?? order.price), "AMD") : "-" }}
+                  </span>
+                  <!-- Final price in RUB -->
+                  <div v-if="getCalculatedPriceRub(order) !== null" class="text-xs font-semibold text-slate-500">
+                    ≈ {{ formatCurrency(getCalculatedPriceRub(order)!, 'RUB') }}
+                  </div>
+                </div>
 
                 <!-- Pending estimate waiting for operator -->
                 <div v-else-if="isPendingWithoutEstimate(order)">
@@ -191,13 +194,13 @@
 
               <!-- Pieces -->
               <td class="py-3.5 sm:py-4 px-3.5 sm:px-5 text-slate-700 font-medium">
-                {{ order.pieceCount ?? 1 }} {{ t('orders.pieces') }}
+                {{ order.packages?.length ?? 1 }} {{ t('orders.pieces') }}
               </td>
 
               <!-- Weight -->
               <td class="py-3.5 sm:py-4 px-3.5 sm:px-5 text-slate-600">
-                <div>{{ order.weight }} kg</div>
-                <div v-if="getBillableWeight(order) > Number(order.weight)" class="text-[11px] text-amber-700 font-medium" :title="t('orders.billableWeight')">
+                <div>{{ getOrderWeight(order) }} kg</div>
+                <div v-if="getBillableWeight(order) > getOrderWeight(order)" class="text-[11px] text-amber-700 font-medium" :title="t('orders.billableWeight')">
                   {{ getBillableWeight(order) }} kg (min 5kg)
                 </div>
               </td>
@@ -310,6 +313,8 @@
 import { ref, computed } from 'vue'
 import { useI18n } from '~/composables/useI18n'
 import { useSystemSettings } from '~/composables/useSystemSettings'
+import { calculateTotalOrderWeights } from '~/utils/packageCalculator'
+import { roundCurrencyAmount, formatCurrencyAmount } from '~/utils/currency'
 import BaseButton from '~/components/ui/BaseButton.vue'
 import OrderStatusBadge from '~/components/dashboard/OrderStatusBadge.vue'
 import OrdersStatusFilter from '~/components/dashboard/orders/OrdersStatusFilter.vue'
@@ -393,7 +398,7 @@ const formatOfficeLabel = (office: { city?: string; province?: string; country?:
 }
 
 const formatCurrency = (price: number, currency: string): string => {
-  return `${price.toLocaleString()} ${currency}`
+  return formatCurrencyAmount(price, currency, true)
 }
 
 const formatDate = (dateStr: string): string => {
@@ -421,17 +426,16 @@ const isPendingWithoutEstimate = (order: Order): boolean => {
   return order.status === 'PENDING_ESTIMATE' && order.estimatedPrice == null
 }
 
+const getOrderWeights = (order: Order) => {
+  return calculateTotalOrderWeights(order.packages || [], volumetricDivisor.value || 6000)
+}
+
+const getOrderWeight = (order: Order): number => {
+  return getOrderWeights(order).totalActualWeight
+}
+
 const getChargeableWeight = (order: Order): number => {
-  const actual = Number(order.weight) || 0
-  const l = Number(order.length) || 0
-  const w = Number(order.width) || 0
-  const h = Number(order.height) || 0
-  const div = volumetricDivisor.value || 6000
-  const vol = (l > 0 && w > 0 && h > 0) ? (l * w * h) / div : 0
-  if (vol > 0 && actual > 0) {
-    return Math.round(Math.max(actual, vol) * 100) / 100
-  }
-  return Math.round((actual || vol || 0) * 100) / 100
+  return getOrderWeights(order).totalWinnerWeight
 }
 
 const getBillableWeight = (order: Order): number => {
@@ -444,16 +448,29 @@ const getBillableWeight = (order: Order): number => {
 
 const getCalculatedPrice = (order: Order): number | null => {
   if (order.totalPrice !== undefined && order.totalPrice !== null && Number(order.totalPrice) > 0) {
-    return Number(order.totalPrice)
+    return roundCurrencyAmount(order.totalPrice, 'AMD')
   }
   if (order.price !== undefined && order.price !== null && Number(order.price) > 0) {
-    return Number(order.price)
+    return roundCurrencyAmount(order.price, 'AMD')
   }
   const rate = Number(order.tariffRateAtBooking || order.estimatedPrice)
   if (!rate || rate <= 0) return null
   const weight = getBillableWeight(order)
   if (!weight || weight <= 0) return null
-  return Math.round(weight * rate * 100) / 100
+  return roundCurrencyAmount(weight * rate, 'AMD')
+}
+
+/**
+ * Returns the AMD price of the order converted to RUB using the saved order.rate.
+ * Uses roundCurrencyAmount('RUB') to keep rounding in one place.
+ * Returns null when no rate is saved on the order.
+ */
+const getCalculatedPriceRub = (order: Order): number | null => {
+  const exchangeRate = Number(order.rate)
+  if (!exchangeRate || exchangeRate <= 0) return null
+  const amdPrice = getCalculatedPrice(order)
+  if (amdPrice === null || amdPrice <= 0) return null
+  return roundCurrencyAmount(amdPrice / exchangeRate, 'RUB')
 }
 </script>
 

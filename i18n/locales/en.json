@@ -17,6 +17,8 @@
     "profile": "Profile",
     "office": "Office",
     "users": "Users",
+    "cashDesk": "Cash Desk",
+    "manifest": "Cargo Manifest",
     "supportChat": "Support Chat",
     "systemSettings": "System Settings",
     "exit": "Exit"
@@ -61,9 +63,20 @@
     "backToLogin": "Back to Login",
     "unknownError": "An unexpected error occurred. Please try again.",
     "dashboard": "Launch Dashboard",
+    "pendingVerification": {
+      "title": "Email Verification Required",
+      "message": "A verification email has been sent to your address. Please open the verification link inside that email to activate your account before logging in.",
+      "resendButton": "Resend Verification Email",
+      "resendingButton": "Sending...",
+      "resendCooldown": "Resend available in {seconds}s",
+      "resendSuccess": "A new verification link has been sent to your email. Please check your inbox and spam folder.",
+      "resendFailed": "Failed to resend verification email. Please try again later.",
+      "backToLogin": "Back to Log in"
+    },
     "errors": {
       "invalidCredentials": "Invalid email or password.",
-      "loginFailed": "Login failed. Please try again."
+      "loginFailed": "Login failed. Please try again.",
+      "accountPendingVerification": "Account email is not verified yet. Please check your email for the verification link."
     }
   },
   "verify": {
@@ -220,13 +233,13 @@
     "country": "Country",
     "selectCountry": "Select country",
     "province": "Province / State",
-    "provincePlaceholder": "Province (Latin letters)",
+    "provincePlaceholder": "Province",
     "city": "City",
-    "cityPlaceholder": "City (Latin letters)",
+    "cityPlaceholder": "City",
     "postalCode": "Postal Code",
     "postalCodePlaceholder": "e.g. 0010",
     "fullAddress": "Full Address",
-    "fullAddressPlaceholder": "Address (Latin letters)",
+    "fullAddressPlaceholder": "Address",
     "phone": "Phone Number",
     "phonePlaceholder": "+374 10 555123",
     "actions": "Actions",
@@ -253,6 +266,9 @@
     "errPostalCodeRequired": "Postal code is required",
     "errFullAddressRequired": "Full address is required",
     "errPhoneRequired": "Valid phone number is required",
+    "errHyNameRequired": "Armenian name is required",
+    "errRuNameRequired": "Russian name is required",
+    "errEnNameRequired": "English name is required",
     "createCountrySuccess": "Country added successfully!",
     "updateCountrySuccess": "Country updated successfully!",
     "deleteCountrySuccess": "Country deleted successfully!",
@@ -403,10 +419,31 @@
     "productPricePlaceholder": "0.00",
     "currency": "Currency",
     "currencyPlaceholder": "Select currency",
+    "currencyAppliesToAll": "Applies to all product prices in this order",
     "pieceCount": "Number of Pieces",
     "pieceCountPlaceholder": "1",
     "pieces": "pcs",
     "dimensions": "Package Dimensions",
+    "addPackage": "Add Package",
+    "removePackage": "Remove Package",
+    "packageNumber": "Package #{number}",
+    "winnerWeight": "Chargeable Weight",
+    "totalPackages": "Total Packages",
+    "errPackageRequired": "At least one package is required",
+    "package": "Package",
+    "products": "Products",
+    "product": "Product",
+    "addProduct": "Add Product",
+    "removeProduct": "Remove Product",
+    "totalProducts": "Total Products",
+    "productItemName": "Product Name",
+    "productItemNamePlaceholder": "e.g. Wireless Headphones",
+    "productItemWeight": "Weight (kg)",
+    "productItemPrice": "Price",
+    "errProductRequired": "At least one product is required",
+    "errProductNameRequired": "Product name is required",
+    "errProductWeightRequired": "A valid product weight is required",
+    "errProductPriceInvalid": "Product price must be non-negative",
     "weight": "Weight",
     "weightPlaceholder": "kg",
     "length": "Length",
@@ -436,15 +473,18 @@
     "colDate": "Date",
     "colActions": "Actions",
     "status": {
-      "UNDER_REVIEW": "Under Review",
-      "PENDING_ESTIMATE": "Pending Price Estimate",
+      "UNDER_REVIEW": "Under review",
+      "PENDING_ESTIMATE": "Pending price estimate",
       "REGISTERED": "Registered",
       "CANCELLED": "Cancelled",
       "REJECTED": "Rejected",
-      "FOREIGN_WAREHOUSE": "At Foreign Warehouse",
-      "IN_TRANSIT": "In Transit",
+      "ORIGIN_OFFICE": "At origin office",
+      "MOSCOW_OFFICE": "At Moscow Office",
+      "AIRPORT": "At the Airport",
+      "IN_TRANSIT": "In transit",
+      "YEREVAN_OFFICE": "At Yerevan Office",
       "ARRIVED": "Arrived",
-      "READY": "Ready for Pickup",
+      "READY": "Ready for pickup",
       "DELIVERED": "Delivered"
     },
     "errReceiverRequired": "Please select a receiver",
@@ -598,7 +638,15 @@
     "submittedBy": "Submitted by",
     "submittedAt": "Date",
     "errPositivePriceRequired": "Please enter a valid positive shipping price in AMD",
-    "errCustomerApprovalRequired": "Cannot register directly: customer must approve the price estimate first"
+    "errCustomerApprovalRequired": "Cannot register directly: customer must approve the price estimate first",
+    "contactPerson": "Contact details",
+    "originSummary": {
+      "title": "Origin Office Summary",
+      "totalPackages": "Total packages",
+      "totalWeight": "Total actual weight",
+      "weightUnit": "kg",
+      "loadError": "Failed to load origin office summary."
+    }
   },
   "systemSettings": {
     "pageTitle": "System Settings",
@@ -1423,7 +1471,7 @@
       "step2CardTitle": "Overseas Intake",
       "step2CardDesc": "When the carrier delivers the package, warehouse operators scan the barcode and re-weigh the item.",
       "step3CardTitle": "Real-Time Notification",
-      "step3CardDesc": "Your dashboard and Telegram alert you that the parcel is safely logged as FOREIGN_WAREHOUSE.",
+      "step3CardDesc": "Your dashboard and Telegram alert you that the parcel is safely logged as ORIGIN_OFFICE.",
       "tip1Title": "Accurate Value Declaration",
       "tip1Content": "Always declare the exact purchase price shown on your invoice. Customs authorities randomly inspect shipments, and discrepancies can result in penalties or cargo detention.",
       "tip2Title": "Prohibited Items Reminder",
@@ -1505,7 +1553,7 @@
       "telegramTitle": "Telegram Push Alerts",
       "telegramDesc": "For instantaneous mobile alerts, link your Telegram profile. Push notifications arrive within seconds of warehouse intake and flight arrivals.",
       "tip1Title": "Tracking Physical Arrival at Foreign Hubs",
-      "tip1Content": "When the local courier (USPS, FedEx, DHL, SF Express) marks your parcel as \"Delivered\" to our warehouse, please allow up to 4-12 working hours for our intake staff to scan, weigh, and update the status to FOREIGN_WAREHOUSE.",
+      "tip1Content": "When the local courier (USPS, FedEx, DHL, SF Express) marks your parcel as \"Delivered\" to our warehouse, please allow up to 4-12 working hours for our intake staff to scan, weigh, and update the status to ORIGIN_OFFICE.",
       "tip2Title": "Tracking Number vs Order ID",
       "tip2Content": "Your AmTrans tracking code (e.g., AM78219-01) is used for all internal logistics, while your merchant tracking number is recorded for overseas carrier verification."
     },
@@ -1541,31 +1589,43 @@
     },
     "statuses": {
       "UNDER_REVIEW": {
-        "label": "Under Review",
+        "label": "Under review",
         "description": "Order details submitted and undergoing automated or operator checks."
       },
       "PENDING_ESTIMATE": {
-        "label": "Pending Estimate",
+        "label": "Pending estimate",
         "description": "Custom route without automated tariff; awaiting operator price quote."
       },
       "REGISTERED": {
         "label": "Registered",
         "description": "Order confirmed and ready for merchant package delivery to overseas hub."
       },
-      "FOREIGN_WAREHOUSE": {
-        "label": "Foreign Warehouse",
-        "description": "Arrived at international warehouse (Dubai/US/China), weighed, and logged."
+      "ORIGIN_OFFICE": {
+        "label": "At origin office",
+        "description": "Received at the origin office, weighed, and registered for dispatch."
+      },
+      "MOSCOW_OFFICE": {
+        "label": "At Moscow Office",
+        "description": "Received at the Moscow office, processed and prepared for shipping."
+      },
+      "AIRPORT": {
+        "label": "At the Airport",
+        "description": "Parcel has reached the airport hub and is awaiting flight departure."
       },
       "IN_TRANSIT": {
-        "label": "In Transit",
+        "label": "In transit",
         "description": "En route aboard cargo aircraft or cross-border transport toward Armenia."
+      },
+      "YEREVAN_OFFICE": {
+        "label": "At Yerevan Office",
+        "description": "Received at the Yerevan central office and sorting for pickup or delivery."
       },
       "ARRIVED": {
         "label": "Arrived",
         "description": "Landed in Armenia and sorting through regional customs processing."
       },
       "READY": {
-        "label": "Ready for Pickup",
+        "label": "Ready for pickup",
         "description": "Processed at local AmTrans branch and ready for customer handover."
       },
       "DELIVERED": {
@@ -1596,6 +1656,134 @@
       "title": "Something Went Wrong",
       "description": "An unexpected error occurred while processing your request. Please try again or return home.",
       "metaTitle": "Error | AmTrans"
+    }
+  },
+  "payments": {
+    "title": "Payment Details",
+    "subtitle": "Order financial summary and payment registration",
+    "orderTotal": "Order Total",
+    "totalPaid": "Total Paid",
+    "remainingBalance": "Remaining Balance",
+    "remainingAMD": "Remaining (AMD)",
+    "remainingRUB": "Remaining (RUB)",
+    "rateNotice": "1 RUB = {rate} AMD",
+    "status": {
+      "label": "Payment Status",
+      "UNPAID": "Unpaid",
+      "PARTIALLY_PAID": "Partially Paid",
+      "PAID": "Paid",
+      "paidNotice": "This order is fully paid. No further payments required."
+    },
+    "history": {
+      "title": "Payment History",
+      "count": "payments"
+    },
+    "register": {
+      "title": "Register Payment",
+      "subtitle": "Record a customer payment towards this order",
+      "amount": "Payment Amount",
+      "amountPlaceholder": "Enter amount",
+      "currency": "Currency",
+      "submit": "Register Payment",
+      "submitting": "Processing Payment...",
+      "success": "Payment registered successfully!"
+    },
+    "validation": {
+      "amountRequired": "Payment amount is required.",
+      "amountPositive": "Payment amount must be greater than zero.",
+      "exceedsRemaining": "Payment amount exceeds the remaining balance.",
+      "orderAlreadyPaid": "Order is already fully paid."
+    },
+    "errors": {
+      "ORDER_NOT_FOUND": "Order not found.",
+      "INVALID_PAYMENT_AMOUNT": "Payment amount must be greater than zero.",
+      "UNSUPPORTED_PAYMENT_CURRENCY": "Unsupported payment currency. Only AMD and RUB are accepted.",
+      "PAYMENT_EXCEEDS_REMAINING_BALANCE": "Payment amount exceeds the remaining order balance.",
+      "PAYMENT_ALREADY_COMPLETED": "This order is already fully paid.",
+      "ORDER_RATE_NOT_AVAILABLE": "Exchange rate for RUB is not available for this order.",
+      "UNKNOWN_ERROR": "Failed to register payment. Please try again."
+    }
+  },
+  "cashDesk": {
+    "title": "Cash Desk",
+    "subtitle": "Track and audit payments across offices and operators",
+    "totalPayments": "Total payments: ",
+    "totalRub": "Total RUB",
+    "totalAmd": "Total AMD",
+    "filters": {
+      "fromDate": "From date",
+      "toDate": "To date",
+      "office": "Office",
+      "allOffices": "All offices",
+      "reset": "Reset filters"
+    },
+    "table": {
+      "office": "OFFICE",
+      "operator": "OPERATOR",
+      "date": "DATE",
+      "rub": "RUB",
+      "amd": "AMD"
+    },
+    "empty": {
+      "title": "No payments found",
+      "subtitle": "There are no payments matching your selected date range and office filters."
+    },
+    "loading": "Loading payments...",
+    "errors": {
+      "loadFailed": "Failed to load payments. Please try again.",
+      "invalidDateRange": "From date cannot be later than To date."
+    }
+  },
+  "manifest": {
+    "title": "Cargo Manifest",
+    "subtitle": "Registry of waybills and packages currently at airport status",
+    "airportStatus": "Airport",
+    "generate": "Generate Manifest",
+    "refreshing": "Loading...",
+    "downloadImage": "Download as Image",
+    "downloadingImage": "Downloading...",
+    "swapRoute": "Swap Origin & Destination",
+    "searchPlaceholder": "Search by waybill #, sender, recipient, item...",
+    "matchingResults": "Matching waybills",
+    "noSearchResults": "No waybills match your search query",
+    "loadingManifest": "Loading cargo manifest...",
+    "emptyPromptTitle": "Select Route",
+    "emptyPromptDesc": "Please select both origin and destination offices to generate the manifest.",
+    "noWaybillsTitle": "No Cargo at Airport",
+    "noWaybillsDesc": "There are no packages currently in AIRPORT status for the selected route.",
+    "sameOfficeError": "Origin and destination offices cannot be the same.",
+    "errorLoadingOffices": "Failed to load offices.",
+    "errorLoadingManifest": "Failed to load cargo manifest.",
+    "errorUnauthorized": "Your session has expired. Please log in again.",
+    "errorForbidden": "You do not have permission to view cargo manifests.",
+    "errorNotFound": "Selected office or route not found.",
+    "errorBadRequest": "Invalid route selection.",
+    "filters": {
+      "originOffice": "Origin Office",
+      "selectOrigin": "Select origin office",
+      "destinationOffice": "Destination Office",
+      "selectDestination": "Select destination office"
+    },
+    "summary": {
+      "waybillCount": "Total Orders",
+      "totalQuantity": "Total Packages",
+      "totalWeight": "Total Weight"
+    },
+    "table": {
+      "senderHeader": "Sender",
+      "recipientHeader": "Recipient",
+      "recipientCompanyInfo": "AMTRANS LLC",
+      "dateHeader": "Date",
+      "colIndex": "N",
+      "colWaybill": "Waybill No.",
+      "colSender": "Sender",
+      "colRecipient": "Recipient",
+      "colItemName": "Name",
+      "colTnVed": "TN VED Code",
+      "colQuantity": "Qty",
+      "colWeight": "Weight, kg",
+      "colPrice": "Price",
+      "showTnVedAndPrice": "Show TN VED code and products price"
     }
   }
 }

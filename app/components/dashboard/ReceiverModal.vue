@@ -78,54 +78,6 @@
               </BaseInput>
             </div>
 
-            <!-- Document Type & Document Number -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
-              <BaseSelect
-                id="receiverDocumentType"
-                v-model="form.documentTypeKey"
-                :label="t('receivers.documentType')"
-                :placeholder="t('receivers.documentTypePlaceholder')"
-                :options="documentTypeOptions"
-                :required="true"
-                :error="errors.documentType"
-                :disabled="isSubmitting"
-              />
-
-              <BaseInput
-                id="receiverDocumentNumber"
-                v-model="form.documentNumber"
-                :label="t('receivers.documentNumber')"
-                :placeholder="t('receivers.documentNumberPlaceholder')"
-                :required="true"
-                :error="errors.documentNumber"
-                :disabled="isSubmitting"
-              >
-                <template #icon>
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2" />
-                  </svg>
-                </template>
-              </BaseInput>
-            </div>
-
-            <!-- Address -->
-            <BaseInput
-              id="receiverAddress"
-              v-model="form.address"
-              :label="t('receivers.address')"
-              :placeholder="t('receivers.addressPlaceholder')"
-              :required="true"
-              :error="errors.address"
-              :disabled="isSubmitting"
-            >
-              <template #icon>
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                </svg>
-              </template>
-            </BaseInput>
-
             <!-- Phone Number -->
             <PhoneInput
               v-model="form.phoneNumber"
@@ -169,9 +121,8 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, watch, computed, onMounted, onUnmounted } from 'vue'
+import { reactive, watch, onMounted, onUnmounted } from 'vue'
 import BaseInput from '~/components/ui/BaseInput.vue'
-import BaseSelect from '~/components/ui/BaseSelect.vue'
 import PhoneInput from '~/components/ui/PhoneInput.vue'
 import BaseButton from '~/components/ui/BaseButton.vue'
 import AlertBanner from '~/components/ui/AlertBanner.vue'
@@ -192,62 +143,15 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
-const deriveDocumentTypeKey = (hyVal?: string, enVal?: string, ruVal?: string, fallbackType?: string): string => {
-  const combined = [hyVal, enVal, ruVal, fallbackType].filter(Boolean).join('|').toLowerCase()
-  if (combined.includes('biometric') || combined.includes('կենսաչափ') || combined.includes('биометр')) return 'Biometric'
-  if (combined.includes('idcard') || combined.includes('id card') || combined.includes('նույնական') || combined.includes('идентификацион')) return 'IdCard'
-  if (combined.includes('foreign') || combined.includes('иностранный') || combined.includes('օտարերկրյա')) return 'Foreign'
-  if (combined.includes('passport') || combined.includes('անձնագ') || combined.includes('паспорт')) return 'Passport'
-  return 'Passport'
-}
-
-const getDocumentTypesByKey = (key: string) => {
-  switch (key) {
-    case 'Passport':
-      return {
-        hyDocumentType: 'ՀՀ Անձնագիր',
-        enDocumentType: 'RA Passport',
-        ruDocumentType: 'Паспорт РА'
-      }
-    case 'IdCard':
-      return {
-        hyDocumentType: 'ՀՀ Նույնականացման քարտ',
-        enDocumentType: 'RA ID Card',
-        ruDocumentType: 'Идентификационная карта РА'
-      }
-    case 'Biometric':
-      return {
-        hyDocumentType: 'ՀՀ Կենսաչափական անձնագիր',
-        enDocumentType: 'RA Biometric Passport',
-        ruDocumentType: 'Биометрический паспорт РА'
-      }
-    case 'Foreign':
-    default:
-      return {
-        hyDocumentType: 'Օտարերկրյա անձնագիր',
-        enDocumentType: 'Foreign Passport',
-        ruDocumentType: 'Иностранный паспорт'
-      }
-  }
-}
 
 const form = reactive({
   firstName: '',
   lastName: '',
-  documentTypeKey: 'Passport',
-  documentNumber: '',
-  address: '',
   phoneNumber: ''
 })
 
 const errors = reactive<Record<string, string>>({})
 
-const documentTypeOptions = computed(() => [
-  { value: 'Passport', label: t('verify.docPassport') },
-  { value: 'IdCard', label: t('verify.docIdCard') },
-  { value: 'Biometric', label: t('verify.docBiometric') },
-  { value: 'Foreign', label: t('verify.docForeign') }
-])
 
 // ─── Background Page Scroll Lock ───────────────────────────────────────────
 let originalOverflow = ''
@@ -290,21 +194,10 @@ watch(
       if (props.receiver) {
         form.firstName = props.receiver.firstName || ''
         form.lastName = props.receiver.lastName || ''
-        form.documentTypeKey = deriveDocumentTypeKey(
-          props.receiver.hyDocumentType,
-          props.receiver.enDocumentType,
-          props.receiver.ruDocumentType,
-          props.receiver.documentType
-        )
-        form.documentNumber = props.receiver.documentNumber || ''
-        form.address = props.receiver.address || ''
         form.phoneNumber = props.receiver.phoneNumber || ''
       } else {
         form.firstName = ''
         form.lastName = ''
-        form.documentTypeKey = 'Passport'
-        form.documentNumber = ''
-        form.address = ''
         form.phoneNumber = ''
       }
     } else {
@@ -344,21 +237,6 @@ const validate = (): boolean => {
     isValid = false
   }
 
-  if (!form.documentTypeKey) {
-    errors.documentType = t('receivers.errDocumentType')
-    isValid = false
-  }
-
-  if (!form.documentNumber.trim()) {
-    errors.documentNumber = t('receivers.errDocumentNumber')
-    isValid = false
-  }
-
-  if (!form.address.trim()) {
-    errors.address = t('receivers.errAddress')
-    isValid = false
-  }
-
   if (!form.phoneNumber.trim()) {
     errors.phoneNumber = t('receivers.errPhone')
     isValid = false
@@ -371,16 +249,9 @@ const handleSubmit = () => {
   if (props.isSubmitting) return
   if (!validate()) return
 
-  const docTypes = getDocumentTypesByKey(form.documentTypeKey)
-
   emit('submit', {
     firstName: form.firstName.trim(),
     lastName: form.lastName.trim(),
-    hyDocumentType: docTypes.hyDocumentType,
-    enDocumentType: docTypes.enDocumentType,
-    ruDocumentType: docTypes.ruDocumentType,
-    documentNumber: form.documentNumber.trim(),
-    address: form.address.trim(),
     phoneNumber: form.phoneNumber.trim()
   })
 }

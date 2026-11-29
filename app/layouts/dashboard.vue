@@ -41,6 +41,10 @@ const routeTitle = computed(() => {
   if (segment === 'receivers') return t('dashboardNav.receivers')
   if (segment === 'profile') return t('dashboardNav.profile')
   if (segment === 'office' || segment === 'offices') return t('dashboardNav.office')
+  if (segment === 'cash-desk') return t('dashboardNav.cashDesk')
+  if (segment === 'manifest') return t('dashboardNav.manifest')
+  if (segment === 'support-chat') return t('dashboardNav.supportChat')
+  if (segment === 'system-settings') return t('dashboardNav.systemSettings')
   if (segment === 'users') return t('dashboardNav.users')
   return segment.charAt(0).toUpperCase() + segment.slice(1)
 })
@@ -90,7 +94,7 @@ const routeTitle = computed(() => {
           <!-- Support Notification Button (Supporters only) -->
           <NuxtLink
             v-if="isSupporter"
-            :to="localePath('/admin/support-chat')"
+            :to="localePath('/dashboard/support-chat')"
             class="relative p-2 sm:p-2.5 rounded-full transition-all duration-200 outline-none select-none focus-visible:ring-2 focus-visible:ring-primary/40 flex items-center justify-center cursor-pointer bg-slate-100 hover:bg-slate-200/80 text-slate-600 hover:text-primary"
             aria-label="Support inquiries"
             title="Support inquiries"

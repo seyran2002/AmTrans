@@ -34,6 +34,17 @@ export interface LoginResponse {
   user?: User
 }
 
+export interface ResendVerificationPayload {
+  email: string
+  language?: 'en' | 'ru' | 'hy'
+}
+
+export interface ResendVerificationResponse {
+  message?: string
+  success?: boolean
+  [key: string]: any
+}
+
 /**
  * useAuth — Centralized authentication composable.
  *
@@ -52,7 +63,7 @@ export interface LoginResponse {
  */
 export function useAuth() {
   const config = useRuntimeConfig()
-  const { t } = useI18n();
+  const { t, currentLanguage } = useI18n();
   const localePath = useLocalePath()
 
   // ── JWT stored in a cookie (7-day expiry, SameSite=lax, available on both client + server) ──
@@ -66,6 +77,13 @@ export function useAuth() {
   const user = useState<User | null>('auth_user', () => null)
   const isLoading = ref(false)
   const error = ref<string | null>(null)
+
+  // ── Pending verification state ──
+  const isPendingVerification = useState<boolean>('auth_pending_verification', () => false)
+  const pendingVerificationEmail = useState<string | null>('auth_pending_verification_email', () => null)
+  const isResendingVerification = ref(false)
+  const resendVerificationError = ref<string | null>(null)
+  const resendVerificationSuccess = ref<string | null>(null)
 
   // ── isAuthenticated: true only when BOTH token AND user are present ──
   const isAuthenticated = computed(() => Boolean(token.value && user.value))
@@ -123,6 +141,10 @@ export function useAuth() {
   const login = async (payload: LoginPayload): Promise<boolean> => {
     isLoading.value = true
     error.value = null
+    isPendingVerification.value = false
+    pendingVerificationEmail.value = null
+    resendVerificationError.value = null
+    resendVerificationSuccess.value = null
 
     try {
       const baseUrl = getApiUrl()
@@ -147,16 +169,84 @@ export function useAuth() {
       error.value = 'Failed to verify session after login.'
       return false
     } catch (err: any) {
-      const statusCode = err?.statusCode ?? err?.response?.status
+      const statusCode = err?.statusCode ?? err?.response?.status ?? err?.status
+      const errorData = err?.data ?? err?.response?._data
+      const errorCode = errorData?.code ?? err?.code
+
+      if (statusCode === 403 && (errorCode === 'ACCOUNT_PENDING_VERIFICATION' || errorData?.message === 'Account email is not verified yet.')) {
+        const pendingEmail = errorData?.email || payload.email
+        isPendingVerification.value = true
+        pendingVerificationEmail.value = pendingEmail
+        error.value = t('auth.errors.accountPendingVerification')
+        return false
+      }
+
+      isPendingVerification.value = false
+      pendingVerificationEmail.value = null
+
       if (statusCode === 401) {
-          error.value = t('auth.errors.invalidCredentials')
-      }else {
+        error.value = t('auth.errors.invalidCredentials')
+      } else {
         error.value = t('auth.errors.loginFailed')
       }
       return false
     } finally {
       isLoading.value = false
     }
+  }
+
+  /**
+   * resendVerification — POST /auth/resend-verification.
+   *
+   * Sends a new email verification token for users pending verification.
+   */
+  const resendVerification = async (payload: ResendVerificationPayload | string): Promise<boolean> => {
+    const email = typeof payload === 'string' ? payload : payload.email
+    const language = (typeof payload === 'object' && payload.language)
+      ? payload.language
+      : (currentLanguage.value as 'en' | 'ru' | 'hy') || 'hy'
+
+    isResendingVerification.value = true
+    resendVerificationError.value = null
+    resendVerificationSuccess.value = null
+
+    try {
+      const baseUrl = getApiUrl()
+      await $fetch<ResendVerificationResponse>('/auth/resend-verification', {
+        baseURL: baseUrl,
+        method: 'POST',
+        body: {
+          email: email.trim().toLowerCase(),
+          language
+        }
+      })
+
+      resendVerificationSuccess.value = t('auth.pendingVerification.resendSuccess')
+      return true
+    } catch (err: any) {
+      const serverMsg = err?.data?.message || err?.response?._data?.message || err?.message
+      if (Array.isArray(serverMsg)) {
+        resendVerificationError.value = serverMsg.join(', ')
+      } else if (typeof serverMsg === 'string') {
+        resendVerificationError.value = serverMsg
+      } else {
+        resendVerificationError.value = t('auth.pendingVerification.resendFailed')
+      }
+      return false
+    } finally {
+      isResendingVerification.value = false
+    }
+  }
+
+  /**
+   * clearPendingVerification — Resets pending verification flags and messages.
+   */
+  const clearPendingVerification = () => {
+    isPendingVerification.value = false
+    pendingVerificationEmail.value = null
+    resendVerificationError.value = null
+    resendVerificationSuccess.value = null
+    error.value = null
   }
 
   /**
@@ -207,10 +297,17 @@ export function useAuth() {
     isAuthenticated,
     isLoading,
     error,
+    isPendingVerification,
+    pendingVerificationEmail,
+    isResendingVerification,
+    resendVerificationError,
+    resendVerificationSuccess,
     buildHeaders,
     login,
     logout,
     checkAuth,
-    register
+    register,
+    resendVerification,
+    clearPendingVerification
   }
 }

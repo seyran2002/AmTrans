@@ -148,7 +148,7 @@
               </span>
             </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5 items-end">
               <BaseInput
                 id="calcWeight"
                 v-model="form.weight"

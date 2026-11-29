@@ -124,7 +124,7 @@
       <!-- ── Product Details & Store ────────────────────────────────────── -->
       <div class="space-y-2 mb-4">
         <!-- Store Name -->
-        <div class="flex items-center gap-2">
+        <div v-if="order.marketName" class="flex items-center gap-2">
           <div class="w-5 h-5 rounded-md bg-secondary/10 text-secondary flex items-center justify-center shrink-0">
             <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
@@ -135,11 +135,6 @@
           </span>
         </div>
 
-        <!-- Description -->
-        <p class="text-xs text-slate-600 font-medium line-clamp-2 leading-relaxed" :title="order.productDescription">
-          {{ order.productDescription }}
-        </p>
-
         <!-- Package Specs: Pieces, Weight & Dimensions -->
         <div class="grid grid-cols-2 gap-2 pt-1 text-xs">
           <div class="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-100 min-w-0">
@@ -147,28 +142,19 @@
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
             </svg>
             <span class="text-slate-500 font-medium truncate">{{ t('orders.colPieces') }}:</span>
-            <span class="text-slate-800 font-bold ml-auto">{{ order.pieceCount ?? 1 }}</span>
+            <span class="text-slate-800 font-bold ml-auto">{{ order.packages?.length ?? 1 }}</span>
           </div>
 
-          <div class="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-100 min-w-0" :title="billableWeight > Number(order.weight) ? `${t('manageOrders.billableWeight')}: ${billableWeight} kg (min 5kg)` : undefined">
+          <div class="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-100 min-w-0" :title="billableWeight > actualWeight ? `${t('manageOrders.billableWeight')}: ${billableWeight} kg (min 5kg)` : undefined">
             <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3" />
             </svg>
             <span class="text-slate-500 font-medium truncate">{{ t('manageOrders.weight') }}:</span>
             <span class="text-slate-800 font-bold ml-auto flex items-center gap-1">
-              {{ order.weight }} kg
-              <span v-if="billableWeight > Number(order.weight)" class="text-xs text-amber-700 font-semibold">({{ billableWeight }} kg)</span>
+              {{ actualWeight }} kg
+              <span v-if="billableWeight > actualWeight" class="text-xs text-amber-700 font-semibold">({{ billableWeight }} kg)</span>
             </span>
           </div>
-        </div>
-        <div class="flex text-xs items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-100 min-w-0">
-          <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
-          </svg>
-          <span class="text-slate-500 font-medium truncate">{{ t('manageOrders.dimensions') }}:</span>
-          <span class="text-slate-800 font-bold ml-auto truncate" :title="`${order.length}×${order.width}×${order.height} cm`">
-            {{ order.length }}×{{ order.width }}×{{ order.height }}
-          </span>
         </div>
 
         <!-- Optional Comment -->
@@ -191,14 +177,15 @@
             {{ t('manageOrders.recipient') }}
           </span>
 
-          <BaseBadge :variant="order.receiver ? 'info' : 'secondary'" size="sm">
-            {{ order.receiver ? t('manageOrders.assignedReceiver') : t('manageOrders.accountHolder') }}
+          <BaseBadge :variant="hasAssignedReceiver ? 'info' : 'secondary'" size="sm">
+            {{ hasAssignedReceiver ? t('manageOrders.assignedReceiver') : t('manageOrders.accountHolder') }}
           </BaseBadge>
         </div>
 
-        <!-- CASE A: Dedicated Receiver is assigned -->
-        <div v-if="order.receiver" class="space-y-2">
-          <div class="p-3 rounded-2xl bg-blue-50/40 border border-blue-100/80 space-y-1.5">
+        <!-- CASE A: Dedicated Receiver is assigned (registered or guest) -->
+        <div v-if="hasAssignedReceiver" class="space-y-2">
+          <!-- A1: Registered receiver -->
+          <div v-if="order.receiver" class="p-3 rounded-2xl bg-blue-50/40 border border-blue-100/80 space-y-1.5">
 
             <div class="flex items-center justify-between">
               <!-- Receiver Name -->
@@ -215,7 +202,7 @@
             </div>
 
             <!-- Receiver Phone -->
-            <div class="flex items-center gap-2 text-xs text-slate-600">
+            <div v-if="order.receiver.phoneNumber" class="flex items-center gap-2 text-xs text-slate-600">
               <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
               </svg>
@@ -224,17 +211,32 @@
               </a>
             </div>
 
-            <!-- Receiver Address -->
-            <div class="flex items-start gap-2 text-xs text-slate-600">
-              <svg class="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+          </div>
+
+          <!-- A2: Guest receiver (when order.receiver is null) -->
+          <div v-else-if="hasGuestReceiver" class="p-3 rounded-2xl bg-blue-50/40 border border-blue-100/80 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <!-- Receiver Name -->
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-bold text-slate-900 truncate">
+                  {{ guestReceiverFullName || '—' }}
+                </span>
+              </div>
+            </div>
+
+            <!-- Receiver Phone -->
+            <div v-if="order.guestReceiverPhoneNumber" class="flex items-center gap-2 text-xs text-slate-600">
+              <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
               </svg>
-              <span class="line-clamp-2 leading-relaxed">{{ order.receiver.address }}</span>
+              <a :href="`tel:${order.guestReceiverPhoneNumber}`" class="font-semibold text-primary hover:underline">
+                {{ order.guestReceiverPhoneNumber }}
+              </a>
             </div>
           </div>
 
-          <!-- Customer Owner Info sub-block -->
+          <!-- Customer Owner Info sub-block (when receiver is assigned) -->
+          <!-- 1. Registered Customer Owner -->
           <div v-if="order.user" class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-[11px] space-y-1">
             <div class="flex items-center justify-between gap-1">
               <span class="text-slate-400 font-bold uppercase tracking-wider">{{ t('manageOrders.customer') }}</span>
@@ -251,9 +253,33 @@
               <span v-if="order.user.phoneNumber">· {{ order.user.phoneNumber }}</span>
             </div>
           </div>
+
+          <!-- 2. Guest Customer Owner (when order.user is null) -->
+          <div v-else-if="hasGuestOwner" class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-[11px] space-y-1">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-slate-400 font-bold uppercase tracking-wider">{{ t('manageOrders.customer') }}</span>
+              <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+                {{ order.guestIsIndividual === false ? t('manageOrders.legalEntity') : t('manageOrders.individual') }}
+              </span>
+            </div>
+            <div class="font-bold text-slate-800 truncate">
+              {{ guestOwnerDisplayName }}
+            </div>
+            <div class="flex items-center gap-3 text-slate-500 font-medium flex-wrap">
+              <span v-if="order.guestEmail" class="truncate">{{ order.guestEmail }}</span>
+              <span v-if="order.guestPhoneNumber">· {{ order.guestPhoneNumber }}</span>
+              <span v-if="order.guestIsIndividual === false && order.guestTaxpayerId" class="text-slate-600 font-mono">
+                {{ t('manageOrders.taxpayerId') }}: {{ order.guestTaxpayerId }}
+              </span>
+              <span v-else-if="order.guestIsIndividual !== false && (order.guestDocumentNumber || guestDocTypeName)" class="text-slate-600 font-mono">
+                {{ guestDocTypeName || t('manageOrders.document') }}: {{ order.guestDocumentNumber }}
+              </span>
+            </div>
+          </div>
         </div>
 
-        <!-- CASE B: Receiver is null -> User Account Holder is the recipient -->
+        <!-- CASE B: No receiver assigned -> Order owner is the recipient -->
+        <!-- B1: Registered user -->
         <div v-else-if="order.user" class="p-3.5 rounded-2xl bg-amber-50/30 border border-amber-200/50 space-y-2.5">
           <!-- User Name and Code -->
           <div class="flex items-start justify-between gap-2">
@@ -319,6 +345,62 @@
           </div>
         </div>
 
+        <!-- B2: Guest user owner (when order.user is null) -->
+        <div v-else-if="hasGuestOwner" class="p-3.5 rounded-2xl bg-amber-50/30 border border-amber-200/50 space-y-2.5">
+          <!-- User Name and Type -->
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-sm font-bold text-slate-900 block">
+                {{ guestOwnerDisplayName }}
+              </span>
+              <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block mt-0.5">
+                {{ order.guestIsIndividual === false ? t('manageOrders.legalEntity') : t('manageOrders.individual') }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Contact Details (Phone & Email) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
+            <!-- Phone -->
+            <div class="flex items-center gap-1.5 text-slate-600">
+              <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+              </svg>
+              <a v-if="order.guestPhoneNumber" :href="`tel:${order.guestPhoneNumber}`" class="font-semibold text-primary hover:underline truncate">
+                {{ order.guestPhoneNumber }}
+              </a>
+              <span v-else class="text-slate-400">—</span>
+            </div>
+
+            <!-- Email (if guestEmail exists) -->
+            <div v-if="order.guestEmail" class="flex items-center gap-1.5 text-slate-600">
+              <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+              </svg>
+              <span class="truncate" :title="order.guestEmail">{{ order.guestEmail }}</span>
+            </div>
+          </div>
+
+          <!-- Document / Taxpayer info -->
+          <div class="p-2 rounded-xl bg-white/80 border border-slate-100 text-[11px] space-y-1">
+            <!-- Individual: Show document type (using current locale) and document number -->
+            <div v-if="order.guestIsIndividual !== false && (order.guestDocumentNumber || guestDocTypeName)" class="flex items-center justify-between gap-2">
+              <span class="text-slate-500 font-medium">
+                {{ guestDocTypeName || t('manageOrders.document') }}:
+              </span>
+              <span class="font-mono font-bold text-slate-800">
+                {{ order.guestDocumentNumber || '—' }}
+              </span>
+            </div>
+
+            <!-- Legal entity: Show company taxpayer ID. Do not display individual document details. -->
+            <div v-else-if="order.guestIsIndividual === false && order.guestTaxpayerId" class="flex items-center justify-between gap-2">
+              <span class="text-slate-500 font-medium">{{ t('manageOrders.taxpayerId') }}:</span>
+              <span class="font-mono font-bold text-slate-800">{{ order.guestTaxpayerId }}</span>
+            </div>
+          </div>
+        </div>
+
         <!-- Fallback if neither receiver nor user exists -->
         <div v-else class="text-xs text-slate-400 italic">
           —
@@ -363,6 +445,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from '~/composables/useI18n'
+import { useSystemSettings } from '~/composables/useSystemSettings'
+import { calculateTotalOrderWeights } from '~/utils/packageCalculator'
+import { roundCurrencyAmount, formatCurrencyAmount } from '~/utils/currency'
 import BaseBadge, { type BadgeVariant } from '~/components/ui/BaseBadge.vue'
 import type { Order, OrderStatus, OrderUser } from '~/types/order'
 
@@ -372,37 +457,39 @@ interface Props {
 
 const props = defineProps<Props>()
 const { t, currentLanguage } = useI18n()
+const { volumetricDivisor } = useSystemSettings()
 const localePath = useLocalePath()
+
+const orderWeights = computed(() => {
+  return calculateTotalOrderWeights(props.order.packages || [], volumetricDivisor.value || 6000)
+})
+
+const actualWeight = computed<number>(() => orderWeights.value.totalActualWeight)
+const chargeableWeight = computed<number>(() => orderWeights.value.totalWinnerWeight)
 
 const billableWeight = computed<number>(() => {
   if (props.order.billableWeight !== undefined && props.order.billableWeight !== null && Number(props.order.billableWeight) > 0) {
     return Number(props.order.billableWeight)
   }
-  const actual = Number(props.order.weight) || 0
-  const l = Number(props.order.length) || 0
-  const w = Number(props.order.width) || 0
-  const h = Number(props.order.height) || 0
-  const vol = (l > 0 && w > 0 && h > 0) ? (l * w * h) / 6000 : 0
-  const chargeable = Math.max(actual, vol)
-  return Math.max(chargeable, 5)
+  return Math.max(chargeableWeight.value, 5)
 })
 
 const effectivePrice = computed<number>(() => {
   if (props.order.totalPrice !== undefined && props.order.totalPrice !== null && Number(props.order.totalPrice) > 0) {
-    return Number(props.order.totalPrice)
+    return roundCurrencyAmount(props.order.totalPrice, 'AMD')
   }
   if (props.order.price !== undefined && props.order.price !== null && Number(props.order.price) > 0) {
-    return Number(props.order.price)
+    return roundCurrencyAmount(props.order.price, 'AMD')
   }
   if (props.order.tariffRateAtBooking) {
-    return Math.round(props.order.tariffRateAtBooking * billableWeight.value)
+    return roundCurrencyAmount(props.order.tariffRateAtBooking * billableWeight.value, 'AMD')
   }
   return 0
 })
 
 // ── Helpers ──────────────────────────────────────────────────────────────
 const formatCurrency = (price: number, currency: string): string => {
-  return `${price.toLocaleString()} ${currency}`
+  return formatCurrencyAmount(price, currency, true)
 }
 
 const formatDate = (dateStr: string): string => {
@@ -436,20 +523,73 @@ const getUserDocType = (u: OrderUser): string => {
   return u.enDocumentType || u.hyDocumentType || u.ruDocumentType || ''
 }
 
+const hasGuestReceiver = computed(() => {
+  return !!(
+    props.order.guestReceiverFirstName ||
+    props.order.guestReceiverLastName ||
+    props.order.guestReceiverPhoneNumber
+  )
+})
+
+const hasAssignedReceiver = computed(() => {
+  return !!props.order.receiver || hasGuestReceiver.value
+})
+
+const guestReceiverFullName = computed(() => {
+  return [props.order.guestReceiverFirstName, props.order.guestReceiverLastName].filter(Boolean).join(' ')
+})
+
+const hasGuestOwner = computed(() => {
+  return !props.order.user && !!(
+    props.order.guestFirstName ||
+    props.order.guestLastName ||
+    props.order.guestPhoneNumber ||
+    props.order.guestCompanyName ||
+    props.order.guestEmail
+  )
+})
+
+const guestOwnerDisplayName = computed(() => {
+  const o = props.order
+  if (o.guestIsIndividual === false && o.guestCompanyName) {
+    return o.guestCompanyName
+  }
+  const parts = [o.guestFirstName, o.guestLastName].filter(Boolean)
+  if (parts.length > 0) return parts.join(' ')
+  return o.guestCompanyName || o.guestEmail?.split('@')[0] || t('manageOrders.customer')
+})
+
+const guestDocTypeName = computed(() => {
+  const o = props.order
+  if (currentLanguage.value === 'hy' && o.guestHyDocumentType) return o.guestHyDocumentType
+  if (currentLanguage.value === 'ru' && o.guestRuDocumentType) return o.guestRuDocumentType
+  if (currentLanguage.value === 'en' && o.guestEnDocumentType) return o.guestEnDocumentType
+  return o.guestEnDocumentType || o.guestHyDocumentType || o.guestRuDocumentType || ''
+})
+
 // ── Status Styling ────────────────────────────────────────────────────────
 const statusBadgeVariant = (status: OrderStatus): BadgeVariant => {
   switch (status) {
+    case 'UNDER_REVIEW':
     case 'PENDING_ESTIMATE':
       return 'warning'
     case 'REGISTERED':
       return 'info'
+    case 'ORIGIN_OFFICE':
+    case 'MOSCOW_OFFICE':
+      return 'secondary'
+    case 'AIRPORT':
+      return 'info'
     case 'IN_TRANSIT':
       return 'warning'
+    case 'YEREVAN_OFFICE':
     case 'ARRIVED':
+    case 'READY':
       return 'primary'
     case 'DELIVERED':
       return 'success'
     case 'CANCELLED':
+    case 'REJECTED':
       return 'danger'
     default:
       return 'default'
@@ -458,17 +598,26 @@ const statusBadgeVariant = (status: OrderStatus): BadgeVariant => {
 
 const statusDotClass = (status: OrderStatus): string => {
   switch (status) {
+    case 'UNDER_REVIEW':
     case 'PENDING_ESTIMATE':
       return 'bg-amber-500 animate-pulse'
     case 'REGISTERED':
       return 'bg-blue-500'
+    case 'ORIGIN_OFFICE':
+    case 'MOSCOW_OFFICE':
+      return 'bg-secondary'
+    case 'AIRPORT':
+      return 'bg-sky-500'
     case 'IN_TRANSIT':
       return 'bg-amber-500'
+    case 'YEREVAN_OFFICE':
     case 'ARRIVED':
+    case 'READY':
       return 'bg-primary'
     case 'DELIVERED':
       return 'bg-emerald-500'
     case 'CANCELLED':
+    case 'REJECTED':
       return 'bg-red-500'
     default:
       return 'bg-slate-400'
@@ -477,17 +626,26 @@ const statusDotClass = (status: OrderStatus): string => {
 
 const statusAccentClass = (status: OrderStatus): string => {
   switch (status) {
+    case 'UNDER_REVIEW':
     case 'PENDING_ESTIMATE':
       return 'bg-amber-500'
     case 'REGISTERED':
       return 'bg-blue-500'
+    case 'ORIGIN_OFFICE':
+    case 'MOSCOW_OFFICE':
+      return 'bg-secondary'
+    case 'AIRPORT':
+      return 'bg-sky-500'
     case 'IN_TRANSIT':
       return 'bg-amber-500'
+    case 'YEREVAN_OFFICE':
     case 'ARRIVED':
+    case 'READY':
       return 'bg-primary'
     case 'DELIVERED':
       return 'bg-emerald-500'
     case 'CANCELLED':
+    case 'REJECTED':
       return 'bg-tertiary'
     default:
       return 'bg-slate-300'

@@ -86,6 +86,12 @@
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
         <!-- Left Column (2/3 width on lg) -->
         <div class="lg:col-span-2 space-y-4 sm:space-y-6 [&>.popup]:!mt-0">
+          <!-- Payment Card -->
+          <OrderPaymentCard
+            :order="order"
+            @updated="handlePaymentUpdated"
+          />
+
           <!-- Route Card -->
           <OrderRouteCard
             :from-office="order.fromOffice"
@@ -103,9 +109,9 @@
 
           <!-- Receivers Card -->
           <OrderReceiversCard
-            v-if="order.user?.receivers"
-            :receivers="order.user.receivers"
+            :receivers="order.user?.receivers || []"
             :selected-receiver-id="order.receiverId"
+            :order="order"
           />
         </div>
 
@@ -133,6 +139,7 @@ import OrderPackageCard from '~/components/dashboard/order-details/OrderPackageC
 import OrderQrCard from '~/components/dashboard/order-details/OrderQrCard.vue'
 import OrderCustomerCard from '~/components/dashboard/order-details/OrderCustomerCard.vue'
 import OrderReceiversCard from '~/components/dashboard/order-details/OrderReceiversCard.vue'
+import OrderPaymentCard from '~/components/dashboard/order-details/OrderPaymentCard.vue'
 
 definePageMeta({
   middleware: ['auth', 'admin-or-operator'],
@@ -152,17 +159,38 @@ const {
 const orderId = route.params.orderId as string
 
 const handleRefresh = async () => {
+  const prevSummary = order.value?.paymentSummary
   await fetchOrderById(orderId)
+  if (order.value && prevSummary && !order.value.paymentSummary) {
+    order.value.paymentSummary = prevSummary
+  }
 }
 
 const handleOrderUpdated = (updatedOrder: any) => {
   if (order.value && updatedOrder) {
+    const prevSummary = order.value.paymentSummary
     order.value = { ...order.value, ...updatedOrder }
+    if (prevSummary && !order.value.paymentSummary) {
+      order.value.paymentSummary = prevSummary
+    }
   }
 }
 
 const handlePackageUpdated = async () => {
+  const prevSummary = order.value?.paymentSummary
   await fetchOrderById(orderId)
+  if (order.value && prevSummary && !order.value.paymentSummary) {
+    order.value.paymentSummary = prevSummary
+  }
+}
+
+const handlePaymentUpdated = async (response: any) => {
+  if (order.value && response?.paymentSummary) {
+    order.value = {
+      ...order.value,
+      paymentSummary: response.paymentSummary
+    }
+  }
 }
 
 onMounted(async () => {

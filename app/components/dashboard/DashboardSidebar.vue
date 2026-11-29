@@ -25,7 +25,7 @@ interface NavItem {
   key: string
   labelKey: string
   to: string
-  icon: 'orders' | 'addresses' | 'receivers' | 'office' | 'users' | 'profile' | 'settings' | 'support'
+  icon: 'orders' | 'addresses' | 'receivers' | 'office' | 'users' | 'profile' | 'settings' | 'support' | 'cash-desk' | 'manifest'
   roles?: string[]
 }
 
@@ -34,6 +34,8 @@ const ALL_NAV_ITEMS: NavItem[] = [
   { key: 'manage-orders', labelKey: 'dashboardNav.manageOrders', to: '/dashboard/manage-orders', icon: 'orders', roles: ['ADMIN', 'OPERATOR'] },
   { key: 'addresses', labelKey: 'dashboardNav.addresses', to: '/dashboard/addresses', icon: 'addresses', roles: ['CUSTOMER'] },
   { key: 'receivers', labelKey: 'dashboardNav.receivers', to: '/dashboard/receivers', icon: 'receivers', roles: ['CUSTOMER'] },
+  { key: 'cash-desk', labelKey: 'dashboardNav.cashDesk', to: '/dashboard/cash-desk', icon: 'cash-desk', roles: ['ADMIN'] },
+  { key: 'manifest', labelKey: 'dashboardNav.manifest', to: '/dashboard/manifest', icon: 'manifest', roles: ['ADMIN'] },
   { key: 'office', labelKey: 'dashboardNav.office', to: '/dashboard/office', icon: 'office', roles: ['ADMIN', 'OPERATOR'] },
   { key: 'users', labelKey: 'dashboardNav.users', to: '/dashboard/users', icon: 'users', roles: ['ADMIN', 'OPERATOR'] },
   { key: 'support-chat', labelKey: 'dashboardNav.supportChat', to: '/dashboard/support-chat', icon: 'support', roles: ['ADMIN', 'OPERATOR'] },
@@ -183,6 +185,20 @@ const isExpanded = computed(() => isHovered.value || isFocused.value || props.is
 
             <svg v-else-if="item.icon === 'receivers'" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0 transition-transform duration-200 group-hover/item:scale-110" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 1 0 7.75"/>
+            </svg>
+
+            <svg v-else-if="item.icon === 'cash-desk'" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0 transition-transform duration-200 group-hover/item:scale-110" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="20" height="12" x="2" y="6" rx="2" />
+              <circle cx="12" cy="12" r="2" />
+              <path d="M6 12h.01M18 12h.01" />
+            </svg>
+
+            <svg v-else-if="item.icon === 'manifest'" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0 transition-transform duration-200 group-hover/item:scale-110" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
+              <path d="M15 2H9a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V3a1 1 0 0 0-1-1Z"/>
+              <path d="M8 11h8"/>
+              <path d="M8 15h6"/>
+              <path d="M8 19h4"/>
             </svg>
 
             <svg v-else-if="item.icon === 'office'" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0 transition-transform duration-200 group-hover/item:scale-110" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

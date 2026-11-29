@@ -98,133 +98,141 @@
               :route-label="selectedRouteLabel"
               :format-price="formatPrice"
               :is-locked="isLockedTariff"
-              :tariff-rate-at-booking="props.order?.tariffRateAtBooking"
+              :tariff-rate-at-booking="props.order?.tariffRateAtBooking ? Number(props.order?.tariffRateAtBooking) : null"
               @retry="loadTariffForCurrentRoute(true)"
             />
 
-            <!-- ── Product Details ──────────────────────────────────────── -->
-            <BaseInput
-              id="orderMarketName"
-              v-model="form.marketName"
-              :label="t('orders.marketName')"
-              :placeholder="t('orders.marketNamePlaceholder')"
-              :required="canEditAllDetails"
-              :error="errors.marketName"
-              :disabled="isSubmitting || !canEditAllDetails"
-            >
-              <template #icon>
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-                </svg>
-              </template>
-            </BaseInput>
+            <!-- ── Dynamic Package List Section ───────────────────────────── -->
+            <div class="space-y-3">
+              <!-- Header: Title, Total Package Count, and + Add Package Button -->
+              <div class="flex items-center justify-between pb-1.5 border-b border-slate-100">
+                <div class="flex flex-wrap items-center gap-2">
+                  <p class="text-xs font-bold uppercase tracking-wider text-primary/90">
+                    {{ t('orders.dimensions') }}
+                    <span class="text-slate-400 normal-case font-normal ml-1">(cm / kg)</span>
+                  </p>
+                  <!-- Total Package Count dynamically from packages.length -->
+                  <span
+                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-primary/10 text-primary border border-primary/20"
+                    :title="t('orders.totalPackages')"
+                  >
+                    <svg class="w-3 h-3 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                    </svg>
+                    <span>{{ form.packages.length }} {{ form.packages.length === 1 ? (t('orders.package') || 'package') : (t('orders.pieces') || 'packages') }}</span>
+                  </span>
+                </div>
 
-            <!-- Price & Currency -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
-              <BaseInput
-                id="orderProductPrice"
-                v-model="form.productPrice"
-                type="number"
-                :label="t('orders.productPrice')"
-                :placeholder="t('orders.productPricePlaceholder')"
-                :required="canEditAllDetails"
-                :error="errors.productPrice"
-                :disabled="isSubmitting || !canEditAllDetails"
-              >
-                <template #icon>
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                <!-- Add Package Button -->
+                <button
+                  type="button"
+                  @click="addPackage"
+                  :disabled="isSubmitting || !canEditAllDetails"
+                  class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-primary bg-primary/5 hover:bg-primary/10 border border-primary/25 rounded-lg transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  :aria-label="t('orders.addPackage')"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
                   </svg>
-                </template>
-              </BaseInput>
+                  <span>{{ t('orders.addPackage') }}</span>
+                </button>
+              </div>
 
-              <BaseSelect
-                id="orderCurrency"
-                v-model="form.currency"
-                :label="t('orders.currency')"
-                :placeholder="t('orders.currencyPlaceholder')"
-                :options="currencyOptions"
-                :required="canEditAllDetails"
-                :error="errors.currency"
-                :disabled="isSubmitting || !canEditAllDetails"
-              />
-            </div>
-
-            <!-- Piece Count & Condition -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
-              <BaseInput
-                id="orderPieceCount"
-                v-model="form.pieceCount"
-                type="number"
-                min="1"
-                step="1"
-                :label="t('orders.pieceCount')"
-                :placeholder="t('orders.pieceCountPlaceholder')"
-                :required="canEditAllDetails"
-                :error="errors.pieceCount"
-                :disabled="isSubmitting || !canEditAllDetails"
-              >
-                <template #icon>
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                  </svg>
-                </template>
-              </BaseInput>
-
-              <ProductConditionSwitch
-                v-model="form.isNew"
-                :disabled="isSubmitting || !canEditAllDetails"
-                :required="canEditAllDetails"
-              />
-            </div>
-
-            <!-- ── Dimensions ───────────────────────────────────────────── -->
-            <div>
-              <p class="block text-xs font-bold uppercase tracking-wider text-primary/90 mb-1.5 sm:mb-2">
-                {{ t('orders.dimensions') }}
-                <span class="text-slate-400 normal-case font-normal ml-1">(cm / kg)</span>
+              <!-- General packages error if any -->
+              <p v-if="errors.packages" class="text-xs text-red-600 font-medium">
+                {{ errors.packages }}
               </p>
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
-                <BaseInput
-                  id="orderWeight"
-                  v-model="form.weight"
-                  type="number"
-                  :label="t('orders.weight')"
-                  :placeholder="t('orders.weightPlaceholder')"
-                  :required="canEditAllDetails"
-                  :error="errors.weight"
-                  :disabled="isSubmitting || !canEditAllDetails"
-                />
-                <BaseInput
-                  id="orderLength"
-                  v-model="form.length"
-                  type="number"
-                  :label="t('orders.length')"
-                  :placeholder="t('orders.lengthPlaceholder')"
-                  :required="canEditAllDetails"
-                  :error="errors.length"
-                  :disabled="isSubmitting || !canEditAllDetails"
-                />
-                <BaseInput
-                  id="orderWidth"
-                  v-model="form.width"
-                  type="number"
-                  :label="t('orders.width')"
-                  :placeholder="t('orders.widthPlaceholder')"
-                  :required="canEditAllDetails"
-                  :error="errors.width"
-                  :disabled="isSubmitting || !canEditAllDetails"
-                />
-                <BaseInput
-                  id="orderHeight"
-                  v-model="form.height"
-                  type="number"
-                  :label="t('orders.height')"
-                  :placeholder="t('orders.heightPlaceholder')"
-                  :required="canEditAllDetails"
-                  :error="errors.height"
-                  :disabled="isSubmitting || !canEditAllDetails"
-                />
+
+              <!-- Package Rows List -->
+              <div class="space-y-2.5">
+                <div
+                  v-for="(pkg, index) in form.packages"
+                  :key="index"
+                  class="p-3 bg-slate-50/80 border border-slate-200/90 rounded-xl sm:rounded-2xl space-y-2 transition-all hover:border-slate-300"
+                >
+                  <!-- Package Row Header -->
+                  <div class="flex items-center justify-between">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="inline-flex items-center justify-center w-5 h-5 rounded-md bg-white border border-slate-200 text-[11px] font-bold text-slate-700 shadow-2xs">
+                        {{ index + 1 }}
+                      </span>
+                      <span class="text-xs font-bold text-slate-800">
+                        {{ t('orders.package') || 'Package' }} #{{ index + 1 }}
+                      </span>
+                      <!-- Live Calculated winnerWeight inside package row -->
+                      <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-primary/10 text-primary border border-primary/20">
+                        <span class="text-[10px] text-slate-500 font-normal">{{ t('orders.winnerWeight') }}:</span>
+                        <span class="font-bold">{{ getPackageWinnerWeight(pkg).toFixed(2) }} kg</span>
+                      </div>
+                    </div>
+
+                    <!-- Remove package trash icon button -->
+                    <button
+                      type="button"
+                      @click="removePackage(index)"
+                      :disabled="form.packages.length <= 1 || isSubmitting || !canEditAllDetails"
+                      class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-slate-400 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+                      :title="t('orders.removePackage')"
+                      :aria-label="t('orders.removePackage')"
+                    >
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                      </svg>
+                    </button>
+                  </div>
+
+                  <!-- 4-col inputs: weight, length, width, height -->
+                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5 items-end">
+                    <BaseInput
+                      :id="`package-${index}-weight`"
+                      v-model="pkg.weight"
+                      type="number"
+                      min="0"
+                      step="any"
+                      :label="t('orders.weight')"
+                      :placeholder="t('orders.weightPlaceholder')"
+                      :required="canEditAllDetails"
+                      :error="errors[`package_${index}_weight`]"
+                      :disabled="isSubmitting || !canEditAllDetails"
+                    />
+                    <BaseInput
+                      :id="`package-${index}-length`"
+                      v-model="pkg.length"
+                      type="number"
+                      min="0"
+                      step="any"
+                      :label="t('orders.length')"
+                      :placeholder="t('orders.lengthPlaceholder')"
+                      :required="canEditAllDetails"
+                      :error="errors[`package_${index}_length`]"
+                      :disabled="isSubmitting || !canEditAllDetails"
+                    />
+                    <BaseInput
+                      :id="`package-${index}-width`"
+                      v-model="pkg.width"
+                      type="number"
+                      min="0"
+                      step="any"
+                      :label="t('orders.width')"
+                      :placeholder="t('orders.widthPlaceholder')"
+                      :required="canEditAllDetails"
+                      :error="errors[`package_${index}_width`]"
+                      :disabled="isSubmitting || !canEditAllDetails"
+                    />
+                    <BaseInput
+                      :id="`package-${index}-height`"
+                      v-model="pkg.height"
+                      type="number"
+                      min="0"
+                      step="any"
+                      :label="t('orders.height')"
+                      :placeholder="t('orders.heightPlaceholder')"
+                      :required="canEditAllDetails"
+                      :error="errors[`package_${index}_height`]"
+                      :disabled="isSubmitting || !canEditAllDetails"
+                    />
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -233,7 +241,6 @@
               :loading="isRouteTariffLoading || isSettingsLoading"
               :has-route="Boolean(form.fromOfficeId && form.toOfficeId)"
               :is-route-tariff-missing="isRouteTariffMissing && !effectiveEstimatedPrice"
-              :volumetric-divisor="volumetricDivisor"
               :numeric-weight="numericWeight"
               :volumetric-weight="volumetricWeight"
               :chargeable-weight="chargeableWeight"
@@ -244,22 +251,187 @@
               :calculated-order-price="calculatedOrderPrice"
               :format-price="formatPrice"
               :is-locked="isLockedTariff"
-              :tariff-rate-at-booking="props.order?.tariffRateAtBooking"
+              :tariff-rate-at-booking="props.order?.tariffRateAtBooking ? Number(props.order?.tariffRateAtBooking) : null"
+              :exchange-rate="exchangeRate"
             />
 
-            <!-- Product Description -->
-            <BaseTextarea
-              id="orderProductDescription"
-              v-model="form.productDescription"
-              :label="t('orders.productDescription')"
-              :placeholder="t('orders.productDescriptionPlaceholder')"
-              :required="canEditAllDetails"
-              :error="errors.productDescription"
+            <!-- ── Dynamic Products List Section ───────────────────────────── -->
+            <div class="space-y-3">
+              <!-- Header: Title, Total Products Count, and + Add Product Button -->
+              <div class="flex items-center justify-between pb-1.5 border-b border-slate-100">
+                <div class="flex flex-wrap items-center gap-2">
+                  <p class="text-xs font-bold uppercase tracking-wider text-primary/90">
+                    {{ t('orders.products') || 'Products' }}
+                  </p>
+                  <!-- Total Products Count dynamically from products.length -->
+                  <span
+                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-primary/10 text-primary border border-primary/20"
+                    :title="t('orders.totalProducts')"
+                  >
+                    <svg class="w-3 h-3 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                    </svg>
+                    <span>{{ form.products.length }} {{ form.products.length === 1 ? (t('orders.product') || 'product') : (t('orders.products') || 'products') }}</span>
+                  </span>
+                </div>
+
+                <!-- Add Product Button -->
+                <button
+                  type="button"
+                  @click="addProduct"
+                  :disabled="isSubmitting || !canEditAllDetails"
+                  class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-primary bg-primary/5 hover:bg-primary/10 border border-primary/25 rounded-lg transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  :aria-label="t('orders.addProduct')"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
+                  </svg>
+                  <span>{{ t('orders.addProduct') }}</span>
+                </button>
+              </div>
+
+              <!-- General products error if any -->
+              <p v-if="errors.products" class="text-xs text-red-600 font-medium">
+                {{ errors.products }}
+              </p>
+
+              <!-- Currency Selector (Applies to all products in order, optional) -->
+              <div class="p-2.5 sm:p-3 bg-slate-50/70 border border-slate-200/80 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div>
+                  <label for="orderCurrency" class="block text-xs font-bold text-slate-800">
+                    {{ t('orders.currency') }}
+                    <span class="text-slate-400 font-normal text-[11px] ml-1">({{ t('orders.invoiceOptional') || 'optional' }})</span>
+                  </label>
+                  <p class="text-[11px] text-slate-500 mt-0.5">
+                    {{ t('orders.currencyAppliesToAll') || 'Applies to all product prices in this order' }}
+                  </p>
+                </div>
+                <div class="w-full sm:w-48 shrink-0">
+                  <BaseSelect
+                    id="orderCurrency"
+                    v-model="form.currency"
+                    :placeholder="t('orders.currencyPlaceholder')"
+                    :options="currencyOptions"
+                    :required="false"
+                    :error="errors.currency"
+                    :disabled="isSubmitting || !canEditAllDetails"
+                  />
+                </div>
+              </div>
+
+              <!-- Product Rows List -->
+              <div class="space-y-2.5">
+                <div
+                  v-for="(product, index) in form.products"
+                  :key="index"
+                  class="p-3 bg-slate-50/80 border border-slate-200/90 rounded-xl sm:rounded-2xl space-y-2 transition-all hover:border-slate-300"
+                >
+                  <!-- Product Row Header -->
+                  <div class="flex items-center justify-between">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="inline-flex items-center justify-center w-5 h-5 rounded-md bg-white border border-slate-200 text-[11px] font-bold text-slate-700 shadow-2xs">
+                        {{ index + 1 }}
+                      </span>
+                      <span class="text-xs font-bold text-slate-800">
+                        {{ t('orders.product') || 'Product' }} #{{ index + 1 }}
+                      </span>
+                    </div>
+
+                    <!-- Remove product trash icon button -->
+                    <button
+                      type="button"
+                      @click="removeProduct(index)"
+                      :disabled="form.products.length <= 1 || isSubmitting || !canEditAllDetails"
+                      class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-slate-400 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+                      :title="t('orders.removeProduct')"
+                      :aria-label="t('orders.removeProduct')"
+                    >
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                      </svg>
+                    </button>
+                  </div>
+
+                  <!-- 3 inputs: Name (required), Weight (required), Price (optional) -->
+                  <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end sm:gap-2.5">
+                    <div class="sm:col-span-6">
+                      <BaseInput
+                        :id="`product-${index}-name`"
+                        v-model="product.name"
+                        type="text"
+                        :label="t('orders.productItemName')"
+                        :placeholder="t('orders.productItemNamePlaceholder')"
+                        :required="canEditAllDetails"
+                        :error="errors[`product_${index}_name`]"
+                        :disabled="isSubmitting || !canEditAllDetails"
+                      />
+                    </div>
+                    <div class="sm:col-span-3">
+                      <BaseInput
+                        :id="`product-${index}-weight`"
+                        v-model="product.weight"
+                        type="number"
+                        min="0"
+                        step="any"
+                        :label="t('orders.productItemWeight')"
+                        :placeholder="t('orders.weightPlaceholder')"
+                        :required="canEditAllDetails"
+                        :error="errors[`product_${index}_weight`]"
+                        :disabled="isSubmitting || !canEditAllDetails"
+                      />
+                    </div>
+                    <div class="sm:col-span-3">
+                      <BaseInput
+                        :id="`product-${index}-price`"
+                        v-model="product.price"
+                        type="number"
+                        min="0"
+                        step="any"
+                        :label="t('orders.productItemPrice')"
+                        :placeholder="t('orders.productPricePlaceholder')"
+                        :error="errors[`product_${index}_price`]"
+                        :disabled="isSubmitting || !canEditAllDetails"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Product Condition -->
+            <div>
+              <ProductConditionSwitch
+                v-model="form.isNew"
+                :disabled="isSubmitting || !canEditAllDetails"
+                :required="canEditAllDetails"
+              />
+            </div>
+
+            <!-- Market / Store Name (Required when isNew is true, optional when false) -->
+            <BaseInput
+              id="orderMarketName"
+              v-model="form.marketName"
+              :label="t('orders.marketName')"
+              :placeholder="t('orders.marketNamePlaceholder')"
+              :required="canEditAllDetails && form.isNew"
+              :error="errors.marketName"
               :disabled="isSubmitting || !canEditAllDetails"
-              :rows="2"
-            />
+            >
+              <template #icon>
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+                </svg>
+              </template>
+            </BaseInput>
 
-            <!-- ── Optional Fields ─────────────────────────────────────── -->
+            <!-- Invoice File Upload -->
+            <OrderInvoiceUpload
+              v-model="form.invoice"
+              :existing-invoice-url="props.order?.invoiceUrl"
+              :can-edit="canEditAllDetails"
+              :disabled="isSubmitting"
+            />
+            
             <!-- Comment -->
             <BaseTextarea
               id="orderComment"
@@ -268,14 +440,6 @@
               :placeholder="t('orders.commentPlaceholder')"
               :disabled="isSubmitting || !canEditAllDetails"
               :rows="2"
-            />
-
-            <!-- Invoice File Upload -->
-            <OrderInvoiceUpload
-              v-model="form.invoice"
-              :existing-invoice-url="props.order?.invoiceUrl"
-              :can-edit="canEditAllDetails"
-              :disabled="isSubmitting"
             />
           </div>
 
@@ -368,6 +532,8 @@ import { useTariffs } from '~/composables/useTariffs'
 import { useSystemSettings } from '~/composables/useSystemSettings'
 import { useOrderForm } from '~/composables/useOrderForm'
 import { useOrderCalculation } from '~/composables/useOrderCalculation'
+import { calculatePackageWinnerWeight } from '~/utils/packageCalculator'
+import { ordersService } from '~/services/orders.service'
 import type { Order, CreateOrderPayload, UpdateOrderPayload } from '~/types/order'
 import type { Country } from '~/types/office'
 
@@ -404,6 +570,10 @@ const {
   errors,
   resetForm,
   populateForm,
+  addPackage,
+  removePackage,
+  addProduct,
+  removeProduct,
   validate,
   buildPayload
 } = useOrderForm()
@@ -457,6 +627,10 @@ const {
   minimumPrice,
   calculatedOrderPrice
 } = useOrderCalculation(form, effectiveTariff, settings)
+
+const getPackageWinnerWeight = (pkg: { weight: string | number; length: string | number; width: string | number; height: string | number }) => {
+  return calculatePackageWinnerWeight(pkg, volumetricDivisor.value).winnerWeight
+}
 
 // ─── Edit Mode State ───────────────────────────────────────────────────────
 const isEditing = computed(() => !!props.order)
@@ -597,6 +771,41 @@ const onKeydown = (event: KeyboardEvent) => {
   }
 }
 
+// ─── Exchange Rate ──────────────────────────────────────────────────────────
+const exchangeRate = ref<number | null>(null)
+const isExchangeRateLoading = ref(false)
+
+const fetchExchangeRate = async () => {
+  isExchangeRateLoading.value = true
+  try {
+    const rate = await ordersService.getRubExchangeRate()
+    if (rate !== null) {
+      exchangeRate.value = rate
+    }
+  } catch (err) {
+    console.error('Failed to fetch RUB exchange rate:', err)
+  } finally {
+    isExchangeRateLoading.value = false
+  }
+}
+
+/**
+ * Initialises the exchange rate for the modal:
+ * - Editing an existing order → reuse the rate saved on the order (order.rate),
+ *   so the displayed RUB price stays consistent with what was shown at creation time.
+ * - Creating a new order → fetch the live rate from cb.am.
+ */
+const initExchangeRate = () => {
+  const savedRate = props.order?.rate != null ? Number(props.order.rate) : NaN
+  if (!isNaN(savedRate) && savedRate > 0) {
+    // Reuse the rate that was stored at order-creation time — no network call needed.
+    exchangeRate.value = savedRate
+  } else {
+    // New order: fetch live rate.
+    fetchExchangeRate()
+  }
+}
+
 // ─── Watchers & Lifecycle ──────────────────────────────────────────────────
 watch(
   () => props.isOpen,
@@ -606,6 +815,7 @@ watch(
       lockScroll()
       populateForm(props.order)
       loadTariffForCurrentRoute()
+      initExchangeRate()
       await Promise.all([
         fetchOffices(),
         fetchReceivers(),
@@ -650,6 +860,7 @@ watch(
 onMounted(() => {
   if (props.isOpen) {
     lockScroll()
+    initExchangeRate()
   }
   if (import.meta.client) {
     window.addEventListener('keydown', onKeydown)
@@ -683,8 +894,14 @@ const handleSubmit = () => {
   const payload = buildPayload(
     isEditing.value,
     canEditAllDetails.value,
-    shippingPrice
+    shippingPrice,
+    isEditing.value ? undefined : exchangeRate.value
   )
+  if (!isEditing.value && exchangeRate.value !== null && exchangeRate.value !== undefined) {
+    payload.rate = exchangeRate.value
+  } else if (isEditing.value) {
+    delete (payload as any).rate
+  }
   emit('submit', payload)
 }
 

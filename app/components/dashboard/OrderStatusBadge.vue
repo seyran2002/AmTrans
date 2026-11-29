@@ -36,10 +36,14 @@ const variant = computed<BadgeVariant>(() => {
       return 'warning'
     case 'REGISTERED':
       return 'info'
-    case 'FOREIGN_WAREHOUSE':
+    case 'ORIGIN_OFFICE':
+    case 'MOSCOW_OFFICE':
       return 'secondary'
+    case 'AIRPORT':
+      return 'info'
     case 'IN_TRANSIT':
       return 'warning'
+    case 'YEREVAN_OFFICE':
     case 'ARRIVED':
     case 'READY':
       return 'primary'
@@ -60,10 +64,14 @@ const dotClass = computed<string>(() => {
       return 'bg-amber-500 animate-pulse'
     case 'REGISTERED':
       return 'bg-blue-500'
-    case 'FOREIGN_WAREHOUSE':
+    case 'ORIGIN_OFFICE':
+    case 'MOSCOW_OFFICE':
       return 'bg-secondary'
+    case 'AIRPORT':
+      return 'bg-sky-500'
     case 'IN_TRANSIT':
       return 'bg-amber-500'
+    case 'YEREVAN_OFFICE':
     case 'ARRIVED':
     case 'READY':
       return 'bg-primary'

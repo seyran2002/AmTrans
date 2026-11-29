@@ -9,7 +9,6 @@ interface Props {
 defineProps<Props>()
 
 const { locales, currentLocale, currentLanguage, isOpen, menuRef, toggle, select } = useLanguage()
-const switchLocalePath = useSwitchLocalePath()
 </script>
 
 <template>
@@ -60,11 +59,10 @@ const switchLocalePath = useSwitchLocalePath()
         role="listbox"
         class="absolute top-full mt-2.5 right-0 bg-white/95 backdrop-blur-xl border border-zinc-200/80 rounded-2xl shadow-[0_10px_40px_-10px_rgba(0,0,0,0.15)] py-1.5 min-w-28 sm:min-w-[148px] z-[100] origin-top-right"
       >
-        <NuxtLink
+        <button
           v-for="lang in locales"
           :key="lang.code"
-          :to="switchLocalePath(lang.code)"
-          :hreflang="lang.code"
+          type="button"
           role="option"
           :aria-selected="currentLanguage === lang.code"
           @click="select(lang.code)"
@@ -89,7 +87,7 @@ const switchLocalePath = useSwitchLocalePath()
             :size="13"
             class="text-primary ml-1 shrink-0"
           />
-        </NuxtLink>
+        </button>
       </div>
     </Transition>
   </div>

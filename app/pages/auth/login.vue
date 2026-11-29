@@ -9,6 +9,7 @@
     <main class="w-full max-w-md mx-auto px-4 pb-12 sm:pb-24 pt-24 sm:pt-36 z-10">
       <div class="bg-white/90 backdrop-blur-xl rounded-3xl p-6 sm:p-8 shadow-2xl shadow-primary/10 border border-white/60 relative">
         <LoginFormSection
+          v-if="!isPendingVerification"
           :form="form"
           :touched="touched"
           :email-error="emailError"
@@ -19,15 +20,23 @@
           :t="t"
           @submit="handleSubmit"
         />
+
+        <LoginPendingVerificationSection
+          v-else
+          :email="pendingVerificationEmail || form.email"
+          :t="t"
+          @back="handleBackToLogin"
+        />
       </div>
     </main>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import AppHeader from '~/components/AppHeader.vue'
 import LoginFormSection from '~/components/login/LoginFormSection.vue'
+import LoginPendingVerificationSection from '~/components/login/LoginPendingVerificationSection.vue'
 import { useI18n } from '~/composables/useI18n'
 import { useAuthValidation } from '~/composables/useAuthValidation'
 import { useAuth } from '~/composables/useAuth'
@@ -37,7 +46,14 @@ definePageMeta({ middleware: 'guest', layout: 'guest' })
 
 const { t } = useI18n()
 const { validateEmail, validateLoginPassword } = useAuthValidation()
-const { login, isLoading, error: authError } = useAuth()
+const {
+  login,
+  isLoading,
+  error: authError,
+  isPendingVerification,
+  pendingVerificationEmail,
+  clearPendingVerification
+} = useAuth()
 
 // Page Title & Meta
 useHead({
@@ -81,8 +97,19 @@ const handleSubmit = async () => {
   const success = await login({ email: form.email, password: form.password })
 
   if (!success) {
-    // authError is reactive, mirror it to apiError for the form component
-    apiError.value = authError.value
+    if (!isPendingVerification.value) {
+      // authError is reactive, mirror it to apiError for the form component
+      apiError.value = authError.value
+    }
   }
 }
+
+const handleBackToLogin = () => {
+  clearPendingVerification()
+  apiError.value = null
+}
+
+onMounted(() => {
+  clearPendingVerification()
+})
 </script>

@@ -115,6 +115,28 @@
           </div>
         </div>
 
+        <!-- Contact Person: Receiver or fallback to Customer -->
+        <div v-if="contactName" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
+          <div class="flex items-center gap-2.5">
+            <div class="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-200/60">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+              </svg>
+            </div>
+            <div class="min-w-0 flex-1">
+              <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                {{ t('manageOrders.contactPerson') }}
+              </p>
+              <p class="text-xs sm:text-sm font-extrabold text-slate-900 leading-tight truncate">
+                {{ contactName }}
+              </p>
+              <p v-if="contactPhone" class="text-[11px] font-semibold text-slate-500 mt-0.5 truncate">
+                {{ contactPhone }}
+              </p>
+            </div>
+          </div>
+        </div>
+
         <!-- Package Metrics: Pieces · Actual Weight · Volumetric Weight -->
         <div class="flex items-stretch gap-2">
           <!-- Number of Pieces -->
@@ -123,7 +145,7 @@
               {{ t('orders.pieceCount') }}
             </p>
             <p class="text-base font-extrabold text-slate-900 leading-tight">
-              {{ order.pieceCount ?? 1 }}
+              {{ totalPackages }}
             </p>
             <p class="text-[10px] font-medium text-slate-400">
               {{ t('orders.pieces') }}
@@ -136,7 +158,7 @@
               {{ t('manageOrders.weight') }}
             </p>
             <p class="text-base font-extrabold text-slate-900 leading-tight">
-              {{ order.weight }}
+              {{ actualWeight }}
             </p>
             <p class="text-[10px] font-medium text-slate-400">
               kg
@@ -188,8 +210,9 @@
 import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { useI18n } from '~/composables/useI18n'
 import { useSystemSettings } from '~/composables/useSystemSettings'
+import { calculateTotalOrderWeights } from '~/utils/packageCalculator'
 import BaseButton from '~/components/ui/BaseButton.vue'
-import type { Order, OrderOffice } from '~/types/order'
+import type { Order, OrderOffice, OrderPackageItem } from '~/types/order'
 
 interface Props {
   order: Order
@@ -223,12 +246,27 @@ watch(
   }
 )
 
+const orderPackages = computed<OrderPackageItem[]>(() => {
+  if (props.order.packages && Array.isArray(props.order.packages) && props.order.packages.length > 0) {
+    return props.order.packages
+  }
+  return []
+})
+
+const orderWeights = computed(() => {
+  return calculateTotalOrderWeights(orderPackages.value, volumetricDivisor.value || 6000)
+})
+
+const totalPackages = computed<number>(() => {
+  return orderPackages.value.length || 1
+})
+
+const actualWeight = computed<string>(() => {
+  return orderWeights.value.totalActualWeight.toFixed(2)
+})
+
 const volumetricWeight = computed<string>(() => {
-  const l = Number(props.order.length) || 0
-  const w = Number(props.order.width) || 0
-  const h = Number(props.order.height) || 0
-  if (!l || !w || !h) return '0.00'
-  return ((l * w * h) / volumetricDivisor.value).toFixed(2)
+  return orderWeights.value.totalVolumetricWeight.toFixed(2)
 })
 
 // ─── Route labels (supports active locale) ───────────────────────────────────
@@ -242,19 +280,32 @@ const getCountryName = (country?: { enName?: string; hyName?: string; ruName?: s
 const buildOfficeLabel = (office?: OrderOffice | null): string => {
   if (!office) return '—'
   const country = getCountryName(office.country)
-  const city = office.city || ''
-  const province = office.province || ''
-
-  const location = (city && province && city.toLowerCase() !== province.toLowerCase())
-    ? `${city}, ${province}`
-    : (city || province || '')
-
-  const parts = [country, location].filter(Boolean)
-  return parts.join(', ') || office.fullAddress || '—'
+  return `${office.fullAddress}, ${country}` || '—'
 }
 
 const fromLabel = computed(() => buildOfficeLabel(props.order.fromOffice))
 const toLabel   = computed(() => buildOfficeLabel(props.order.toOffice))
+
+// ─── Contact Person (receiver → fallback to customer/user) ───────────────────
+const contactName = computed(() => {
+  const r = props.order.receiver
+  if (r?.firstName || r?.lastName) {
+    return [r.firstName, r.lastName].filter(Boolean).join(' ')
+  }
+  const u = props.order.user
+  if (u?.firstName || u?.lastName) {
+    return [u.firstName, u.lastName].filter(Boolean).join(' ')
+  }
+  return ''
+})
+
+const contactPhone = computed(() => {
+  const r = props.order.receiver
+  if (r?.phoneNumber) return r.phoneNumber
+  const u = props.order.user
+  if (u?.phoneNumber) return u.phoneNumber
+  return ''
+})
 
 // ─── URL copy ────────────────────────────────────────────────────────────────
 const orderPageUrl = computed(() => {
