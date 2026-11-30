@@ -45,6 +45,28 @@ export interface ResendVerificationResponse {
   [key: string]: any
 }
 
+export interface ForgotPasswordPayload {
+  email: string
+  language?: 'en' | 'ru' | 'hy'
+}
+
+export interface ForgotPasswordResponse {
+  message?: string
+  success?: boolean
+  [key: string]: any
+}
+
+export interface ResetPasswordPayload {
+  token: string
+  newPassword: string
+}
+
+export interface ResetPasswordResponse {
+  message?: string
+  success?: boolean
+  [key: string]: any
+}
+
 /**
  * useAuth — Centralized authentication composable.
  *
@@ -84,6 +106,16 @@ export function useAuth() {
   const isResendingVerification = ref(false)
   const resendVerificationError = ref<string | null>(null)
   const resendVerificationSuccess = ref<string | null>(null)
+
+  // ── Forgot & Reset Password state ──
+  const isForgotPasswordLoading = ref(false)
+  const forgotPasswordError = ref<string | null>(null)
+  const forgotPasswordSuccess = ref<string | null>(null)
+
+  const isResetPasswordLoading = ref(false)
+  const resetPasswordError = ref<string | null>(null)
+  const resetPasswordSuccess = ref<string | null>(null)
+  const isResetTokenInvalid = ref(false)
 
   // ── isAuthenticated: true only when BOTH token AND user are present ──
   const isAuthenticated = computed(() => Boolean(token.value && user.value))
@@ -291,6 +323,106 @@ export function useAuth() {
     }
   }
 
+  /**
+   * forgotPassword — POST /auth/forgot-password.
+   *
+   * Requests a password reset link to be sent to user's email.
+   */
+  const forgotPassword = async (payload: ForgotPasswordPayload | string): Promise<boolean> => {
+    const email = typeof payload === 'string' ? payload : payload.email
+    const language = (typeof payload === 'object' && payload.language)
+      ? payload.language
+      : (currentLanguage.value as 'en' | 'ru' | 'hy') || 'hy'
+
+    isForgotPasswordLoading.value = true
+    forgotPasswordError.value = null
+    forgotPasswordSuccess.value = null
+
+    try {
+      const baseUrl = getApiUrl()
+      await $fetch<ForgotPasswordResponse>('/auth/forgot-password', {
+        baseURL: baseUrl,
+        method: 'POST',
+        body: {
+          email: email.trim().toLowerCase(),
+          language
+        }
+      })
+
+      forgotPasswordSuccess.value = t('auth.forgotPassword.successMessage')
+      return true
+    } catch (err: any) {
+      const serverMsg = err?.data?.message || err?.response?._data?.message || err?.message
+      if (Array.isArray(serverMsg)) {
+        forgotPasswordError.value = serverMsg.join(', ')
+      } else if (typeof serverMsg === 'string') {
+        forgotPasswordError.value = serverMsg
+      } else {
+        forgotPasswordError.value = t('auth.errors.forgotPasswordFailed')
+      }
+      return false
+    } finally {
+      isForgotPasswordLoading.value = false
+    }
+  }
+
+  /**
+   * resetPassword — POST /auth/reset-password.
+   *
+   * Sets a new password using a valid reset token.
+   */
+  const resetPassword = async (payload: ResetPasswordPayload): Promise<boolean> => {
+    isResetPasswordLoading.value = true
+    resetPasswordError.value = null
+    resetPasswordSuccess.value = null
+    isResetTokenInvalid.value = false
+
+    try {
+      const baseUrl = getApiUrl()
+      await $fetch<ResetPasswordResponse>('/auth/reset-password', {
+        baseURL: baseUrl,
+        method: 'POST',
+        body: {
+          token: payload.token.trim(),
+          newPassword: payload.newPassword
+        }
+      })
+
+      resetPasswordSuccess.value = t('auth.resetPassword.successMessage')
+      return true
+    } catch (err: any) {
+      const statusCode = err?.statusCode ?? err?.response?.status ?? err?.status
+      const serverMsg = err?.data?.message || err?.response?._data?.message || err?.message
+      const errorText = Array.isArray(serverMsg) ? serverMsg.join(', ') : (typeof serverMsg === 'string' ? serverMsg : '')
+
+      if (
+        statusCode === 400 &&
+        (errorText.toLowerCase().includes('token') || errorText.toLowerCase().includes('expired'))
+      ) {
+        isResetTokenInvalid.value = true
+        resetPasswordError.value = t('auth.errors.invalidOrExpiredToken')
+      } else if (errorText) {
+        resetPasswordError.value = errorText
+      } else {
+        resetPasswordError.value = t('auth.errors.resetPasswordFailed')
+      }
+      return false
+    } finally {
+      isResetPasswordLoading.value = false
+    }
+  }
+
+  /**
+   * clearPasswordResetState — Resets forgot/reset password errors and success flags.
+   */
+  const clearPasswordResetState = () => {
+    forgotPasswordError.value = null
+    forgotPasswordSuccess.value = null
+    resetPasswordError.value = null
+    resetPasswordSuccess.value = null
+    isResetTokenInvalid.value = false
+  }
+
   return {
     user,
     token,
@@ -302,12 +434,22 @@ export function useAuth() {
     isResendingVerification,
     resendVerificationError,
     resendVerificationSuccess,
+    isForgotPasswordLoading,
+    forgotPasswordError,
+    forgotPasswordSuccess,
+    isResetPasswordLoading,
+    resetPasswordError,
+    resetPasswordSuccess,
+    isResetTokenInvalid,
     buildHeaders,
     login,
     logout,
     checkAuth,
     register,
     resendVerification,
-    clearPendingVerification
+    clearPendingVerification,
+    forgotPassword,
+    resetPassword,
+    clearPasswordResetState
   }
 }

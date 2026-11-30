@@ -77,6 +77,16 @@
         </template>
       </BaseInput>
 
+      <!-- Forgot Password Link -->
+      <div class="flex justify-end pt-0.5">
+        <NuxtLink
+          :to="localePath('/forgot-password')"
+          class="text-xs font-semibold text-slate-500 hover:text-primary hover:underline transition-colors focus:outline-none focus:ring-1 focus:ring-primary rounded"
+        >
+          {{ t('auth.forgotPasswordLink') }}
+        </NuxtLink>
+      </div>
+
       <!-- Submit Button -->
       <div class="pt-2">
         <BaseButton

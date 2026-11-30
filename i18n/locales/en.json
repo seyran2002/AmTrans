@@ -76,7 +76,36 @@
     "errors": {
       "invalidCredentials": "Invalid email or password.",
       "loginFailed": "Login failed. Please try again.",
-      "accountPendingVerification": "Account email is not verified yet. Please check your email for the verification link."
+      "accountPendingVerification": "Account email is not verified yet. Please check your email for the verification link.",
+      "invalidOrExpiredToken": "Invalid or expired password reset link. Please request a new one.",
+      "forgotPasswordFailed": "Failed to send reset link. Please try again.",
+      "resetPasswordFailed": "Failed to reset password. Please try again."
+    },
+    "forgotPasswordLink": "Forgot password?",
+    "forgotPassword": {
+      "title": "Forgot Password",
+      "subtitle": "Enter your email address and we will send you a link to reset your password",
+      "submitButton": "Send Reset Link",
+      "submittingButton": "Sending...",
+      "successTitle": "Check Your Email",
+      "successMessage": "If an account with that email exists, we have sent instructions to reset your password. Please check your inbox and spam folder.",
+      "backToLogin": "Back to Log in"
+    },
+    "resetPassword": {
+      "title": "Reset Password",
+      "subtitle": "Create a new secure password for your account",
+      "newPasswordLabel": "New Password",
+      "newPasswordPlaceholder": "••••••••",
+      "confirmPasswordLabel": "Confirm New Password",
+      "confirmPasswordPlaceholder": "••••••••",
+      "submitButton": "Reset Password",
+      "submittingButton": "Resetting...",
+      "successTitle": "Password Reset Successfully",
+      "successMessage": "Your password has been changed. You can now log in with your new password.",
+      "goToLogin": "Go to Log in",
+      "invalidTokenTitle": "Invalid or Expired Link",
+      "invalidTokenMessage": "This password reset link is invalid or has expired. Please request a new link to reset your password.",
+      "requestNewLink": "Request New Link"
     }
   },
   "verify": {
