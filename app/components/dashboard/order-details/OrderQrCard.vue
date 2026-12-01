@@ -286,7 +286,7 @@ const buildOfficeLabel = (office?: OrderOffice | null): string => {
 const fromLabel = computed(() => buildOfficeLabel(props.order.fromOffice))
 const toLabel   = computed(() => buildOfficeLabel(props.order.toOffice))
 
-// ─── Contact Person (receiver → fallback to customer/user) ───────────────────
+// ─── Contact Person (receiver → fallback to customer/user → fallback to guestReceiver) ───
 const contactName = computed(() => {
   const r = props.order.receiver
   if (r?.firstName || r?.lastName) {
@@ -296,6 +296,9 @@ const contactName = computed(() => {
   if (u?.firstName || u?.lastName) {
     return [u.firstName, u.lastName].filter(Boolean).join(' ')
   }
+  if (props.order.guestReceiverFirstName || props.order.guestReceiverLastName) {
+    return [props.order.guestReceiverFirstName, props.order.guestReceiverLastName].filter(Boolean).join(' ')
+  }
   return ''
 })
 
@@ -304,6 +307,7 @@ const contactPhone = computed(() => {
   if (r?.phoneNumber) return r.phoneNumber
   const u = props.order.user
   if (u?.phoneNumber) return u.phoneNumber
+  if (props.order.guestReceiverPhoneNumber) return props.order.guestReceiverPhoneNumber
   return ''
 })
 
