@@ -18,12 +18,6 @@
       >
         <span>{{ formatDriverLabel(order.driver) }}</span>
       </span>
-      <span
-        v-else
-        class="text-xs font-medium text-slate-400 italic"
-      >
-        {{ t('manageOrders.driver.unassigned') }}
-      </span>
     </div>
 
     <!-- Driver Selector Controls (ADMIN & OPERATOR) -->

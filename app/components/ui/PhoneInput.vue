@@ -80,6 +80,10 @@ const onInput = (formattedNumber: string, phoneObject?: any) => {
   background-color: rgba(254, 242, 242, 0.4) !important;
 }
 
+.vue-tel-input-custom .vti__dropdown-list {
+  max-height: 120px;
+}
+
 .vue-tel-input-custom:focus-within {
   border-color: #243E75 !important;
   box-shadow: 0 0 0 4px rgba(36, 62, 117, 0.1) !important;

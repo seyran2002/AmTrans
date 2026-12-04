@@ -134,6 +134,7 @@
 
             <!-- Phone Number Input (Required) -->
             <PhoneInput
+              class="office-phone-input"
               v-model="form.phone"
               :label="t('office.phone')"
               :placeholder="t('office.phonePlaceholder')"
@@ -441,6 +442,11 @@ const handleClose = () => {
 .fade-modal-enter-from,
 .fade-modal-leave-to {
   opacity: 0;
+}
+
+.office-phone-input :deep(.vti__dropdown-list) {
+  top: auto !important;
+  bottom: 100% !important;
 }
 
 @keyframes scaleUp {
