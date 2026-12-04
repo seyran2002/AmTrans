@@ -183,6 +183,14 @@
             {{ t('manageOrders.updatedAt') }}: <strong class="text-slate-700">{{ formatDate(order.updatedAt) }}</strong>
           </span>
         </div>
+
+        <!-- ── Driver Assignment (IN_TRANSIT only) ───────────────────────── -->
+        <OrderDriverAssignment
+          :order="order"
+          :is-loading="isLoading"
+          @updated="$emit('updated', $event)"
+          @refresh="$emit('refresh')"
+        />
       </div>
 
       <!-- Price Highlights -->
@@ -191,7 +199,7 @@
           {{ t('manageOrders.transitPrice') }}
         </span>
         <div class="text-xl sm:text-2xl font-black text-primary tracking-tight">
-          {{ order.price && Number(order.price) ? formatPrice(order.price, "AMD") : '—' }}
+          {{ (order.totalPrice || order.price) && Number(order.totalPrice ?? order.price) ? formatPrice(order.totalPrice ?? order.price, "AMD") : '—' }}
         </div>
       </div>
     </div>
@@ -204,6 +212,7 @@ import { useI18n } from '~/composables/useI18n'
 import { useApi } from '~/composables/useApi'
 import BaseButton from '~/components/ui/BaseButton.vue'
 import OrderStatusBadge from '~/components/dashboard/OrderStatusBadge.vue'
+import OrderDriverAssignment from '~/components/dashboard/order-details/OrderDriverAssignment.vue'
 import { formatCurrencyAmount } from '~/utils/currency'
 import type { Order, OrderStatus } from '~/types/order'
 

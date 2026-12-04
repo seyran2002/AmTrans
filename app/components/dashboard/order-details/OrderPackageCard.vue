@@ -91,13 +91,13 @@
               <span>{{ t('orders.calculatedShippingPrice') }}:</span>
               <span class="font-bold text-amber-950">{{ formatAmount(previewPriceFromInput) }} AMD</span>
               <span class="text-[11px] text-slate-500">
-                ({{ (billableWeight > 0 ? billableWeight : MIN_BILLABLE_KG) }} kg × {{ formatAmount(proposedPriceInput) }} AMD/kg)
+                ({{ (billableWeight > 0 ? billableWeight : minWeight) }} kg × {{ formatAmount(proposedPriceInput) }} AMD/kg)
               </span>
               <span
-                v-if="billableWeight > chargeableWeight || (!billableWeight && chargeableWeight < MIN_BILLABLE_KG)"
+                v-if="billableWeight > chargeableWeight || (!billableWeight && chargeableWeight < minWeight)"
                 class="text-[10px] font-bold text-amber-700 bg-amber-100 border border-amber-200 px-1.5 py-0.5 rounded whitespace-nowrap"
               >
-                min 5 kg
+                min {{ minWeight }} kg
               </span>
             </div>
           </div>
@@ -150,7 +150,7 @@
                 v-if="billableWeight > chargeableWeight"
                 class="text-[10px] font-bold text-amber-700 bg-amber-100 border border-amber-200 px-1.5 py-0.5 rounded whitespace-nowrap"
               >
-                min 5 kg
+                min {{ minWeight }} kg
               </span>
             </div>
           </div>
@@ -246,7 +246,7 @@
         </div>
       </div>
 
-      <!-- Minimum price notice (matching OrderPriceCalculationCard, 5kg minimum) -->
+      <!-- Minimum price notice (matching OrderPriceCalculationCard) -->
       <div
         v-if="minimumPrice !== null"
         class="flex items-center gap-1.5 text-[11px] text-amber-700 bg-amber-50 border border-amber-200/80 rounded-lg px-2.5 py-1.5"
@@ -255,7 +255,7 @@
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
         </svg>
         <span class="font-medium">
-          {{ t('orders.minimumPrice').replace('{amount}', formatAmount(minimumPrice) + ' AMD') }}
+          {{ t('orders.minimumPrice').replace('{amount}', formatAmount(minimumPrice) + ' AMD').replace('{minWeight}', String(minWeight)) }}
         </span>
       </div>
     </div>
@@ -515,7 +515,7 @@
               v-if="billableWeight > chargeableWeight"
               class="text-[10px] font-bold text-amber-700 bg-amber-100 border border-amber-200 px-1.5 py-0.5 rounded whitespace-nowrap"
             >
-              min 5 kg
+              min {{ minWeight }} kg
             </span>
           </div>
           <div class="text-base font-extrabold text-primary flex items-baseline gap-1">
@@ -922,7 +922,7 @@
               v-if="editBillableWeight !== null && editChargeableWeight !== null && editBillableWeight > editChargeableWeight"
               class="text-[10px] font-bold text-amber-700 bg-amber-100 border border-amber-200 px-1.5 py-0.5 rounded whitespace-nowrap"
             >
-              min 5 kg
+              min {{ minWeight }} kg
             </span>
           </div>
           <div class="flex items-baseline gap-1">
@@ -1006,11 +1006,9 @@ const {
 
 const {
   volumetricDivisor,
+  minWeight,
   fetchSettings
 } = useSystemSettings()
-
-// Minimum Billable Weight Policy (5 kg minimum)
-const MIN_BILLABLE_KG = 5
 
 // ─── Computed Order Packages & Products for View Mode ────────────────────────
 const orderPackages = computed<OrderPackageItem[]>(() => {
@@ -1065,10 +1063,10 @@ const chargeableWeight = computed<number>(() => {
   return Math.round(orderWeights.value.totalWinnerWeight * 100) / 100
 })
 
-// Billable weight: dynamic with 5kg minimum principle
+// Billable weight: dynamic with centralized minimum weight policy
 const billableWeight = computed<number>(() => {
   if (chargeableWeight.value > 0) {
-    return Math.max(chargeableWeight.value, MIN_BILLABLE_KG)
+    return Math.max(chargeableWeight.value, minWeight.value)
   }
   return 0
 })
@@ -1130,11 +1128,11 @@ const calculatedEstimatePrice = computed<number | null>(() => {
   return roundCurrencyAmount(weight * rate, 'AMD')
 })
 
-// Minimum price notice (5kg minimum)
+// Minimum price notice
 const minimumPrice = computed<number | null>(() => {
   const rate = parseFloat(String(appliedTariffRate.value))
   if (isNaN(rate) || rate <= 0) return null
-  return roundCurrencyAmount(rate * MIN_BILLABLE_KG, 'AMD')
+  return roundCurrencyAmount(rate * minWeight.value, 'AMD')
 })
 
 // Load tariff on mount whenever fromOffice and toOffice are present
@@ -1180,7 +1178,7 @@ const isProposedPriceValid = computed(() => {
 const previewPriceFromInput = computed<number | null>(() => {
   const val = parseFloat(proposedPriceInput.value)
   if (isNaN(val) || val <= 0) return null
-  const weight = billableWeight.value > 0 ? billableWeight.value : MIN_BILLABLE_KG
+  const weight = billableWeight.value > 0 ? billableWeight.value : minWeight.value
   return roundCurrencyAmount(weight * val, 'AMD')
 })
 
@@ -1197,7 +1195,7 @@ const handleSubmitEstimate = async () => {
 
   isSubmittingEstimate.value = true
   try {
-    const weight = billableWeight.value > 0 ? billableWeight.value : MIN_BILLABLE_KG
+    const weight = billableWeight.value > 0 ? billableWeight.value : minWeight.value
     const calculatedPrice = Math.round(weight * priceNum * 100) / 100
 
     const updated = await ordersService.submitEstimate(props.order.id, {
@@ -1336,7 +1334,7 @@ const editChargeableWeight = computed<number | null>(() => {
 
 const editBillableWeight = computed<number | null>(() => {
   if (!isEditing.value || editChargeableWeight.value === null) return null
-  return editChargeableWeight.value > 0 ? Math.max(editChargeableWeight.value, MIN_BILLABLE_KG) : MIN_BILLABLE_KG
+  return editChargeableWeight.value > 0 ? Math.max(editChargeableWeight.value, minWeight.value) : minWeight.value
 })
 
 const recalculatedPrice = computed<number | null>(() => {

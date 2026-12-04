@@ -18,25 +18,25 @@
         </div>
       </div>
 
-      <!-- Download as Image Button -->
+      <!-- Print A5 Button -->
       <BaseButton
         v-if="displayQrCode || order.qrCode"
         type="button"
         size="sm"
         variant="primary"
         :block="false"
-        :loading="isDownloading"
+        :loading="isPrinting"
         :disabled="isQrLoading"
-        @click="downloadCard"
+        @click="printCard"
       >
-        <svg v-if="!isDownloading" class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+        <svg v-if="!isPrinting" class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
         </svg>
-        <span>{{ isDownloading ? t('manageOrders.saving') : t('manageOrders.downloadLabel') }}</span>
+        <span>{{ isPrinting ? t('manageOrders.printing') : t('manageOrders.printLabel') }}</span>
       </BaseButton>
     </div>
 
-    <!-- ── Printable Panel (rendered in UI + captured as download image) ──── -->
+    <!-- ── Printable Panel ──────────────────────────────────────────────── -->
     <div ref="printableRef" class="printable-card rounded-2xl overflow-hidden border border-slate-200/80 bg-white">
       <!-- QR Code Display Area -->
       <div class="printable-qr-area flex flex-col items-center justify-center p-6 bg-slate-50/80 text-center">
@@ -207,7 +207,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch, nextTick } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import { useI18n } from '~/composables/useI18n'
 import { useSystemSettings } from '~/composables/useSystemSettings'
 import { calculateTotalOrderWeights } from '~/utils/packageCalculator'
@@ -221,7 +221,7 @@ interface Props {
 const props = defineProps<Props>()
 const { t, currentLanguage } = useI18n()
 const copied = ref(false)
-const isDownloading = ref(false)
+const isPrinting = ref(false)
 const isQrLoading = ref(true)
 const displayQrCode = ref<string>('')
 
@@ -366,10 +366,18 @@ const loadQrCode = async () => {
   }
 }
 
-// ─── Download Card with QR Code Guaranteed ──────────────────────────────────
-const downloadCard = async () => {
-  if (!printableRef.value || isDownloading.value) return
-  isDownloading.value = true
+// ─── Print Card Automatically Fitted to One A5 Portrait Page ──────────────────
+const PRINT_STYLE_ID = 'order-qr-a5-print-style'
+let activePrintCleanup: (() => void) | null = null
+
+const printCard = async () => {
+  if (!printableRef.value || isPrinting.value || typeof window === 'undefined') return
+  isPrinting.value = true
+
+  // Clean up any leftover print state before starting
+  if (activePrintCleanup) {
+    activePrintCleanup()
+  }
 
   try {
     // 1. Ensure QR Code data URL is loaded
@@ -377,7 +385,7 @@ const downloadCard = async () => {
       await loadQrCode()
     }
 
-    // 2. Ensure original image is fully loaded and decoded in DOM
+    // 2. Ensure QR image is fully loaded and decoded in DOM
     if (qrImgRef.value) {
       if (!qrImgRef.value.complete) {
         await new Promise<void>((resolve) => {
@@ -393,68 +401,123 @@ const downloadCard = async () => {
 
     await nextTick()
 
-    // 3. Pre-measure exact element coordinates before html2canvas
     const cardEl = printableRef.value
-    const imgEl = qrImgRef.value
-    const cardRect = cardEl.getBoundingClientRect()
-    const imgRect = imgEl?.getBoundingClientRect()
+    const rect = cardEl.getBoundingClientRect()
+    const contentWidth = Math.max(cardEl.scrollWidth, rect.width, 1)
+    const contentHeight = Math.max(cardEl.scrollHeight, rect.height, 1)
 
-    const { default: html2canvas } = await import('html2canvas')
+    // A5 portrait: 148mm × 210mm, with 6mm page margins => 136mm × 198mm printable area
+    const PX_PER_MM = 96 / 25.4
+    const PAGE_MARGIN_MM = 6
+    const availableWidthPx = (148 - PAGE_MARGIN_MM * 2) * PX_PER_MM
+    const availableHeightPx = (210 - PAGE_MARGIN_MM * 2) * PX_PER_MM
 
-    const canvas = await html2canvas(cardEl, {
-      backgroundColor: '#ffffff',
-      scale: 2,
-      useCORS: true,
-      allowTaint: true,
-      logging: false,
-      scrollX: 0,
-      scrollY: 0,
-    })
+    const scaleX = availableWidthPx / contentWidth
+    const scaleY = availableHeightPx / contentHeight
+    const scale = Math.max(0.1, Math.min(1, scaleX, scaleY))
 
-    // 4. Guaranteed Direct Draw: Stamp the QR code directly onto the output canvas.
-    // Always use a fresh Image() loaded from the base64 data URL — never from imgEl.
-    // Drawing imgEl directly can fail silently after html2canvas runs (canvas taint / iframe context).
-    if (imgRect && cardRect.width > 0 && imgRect.width > 0 && displayQrCode.value) {
-      const scaleX = canvas.width / cardRect.width
-      const scaleY = canvas.height / cardRect.height
-      const x = (imgRect.left - cardRect.left) * scaleX
-      const y = (imgRect.top - cardRect.top) * scaleY
-      const w = imgRect.width * scaleX
-      const h = imgRect.height * scaleY
+    // Mark target element and its ancestor chain so everything else can be hidden cleanly
+    const ancestors: HTMLElement[] = []
+    let parent = cardEl.parentElement
+    while (parent && parent !== document.documentElement) {
+      parent.setAttribute('data-qr-print-ancestor', 'true')
+      ancestors.push(parent)
+      parent = parent.parentElement
+    }
 
-      const ctx = canvas.getContext('2d')
-      if (ctx) {
-        // Always create a fresh Image from the data URL — guaranteed to be same-origin, no taint
-        const freshQrImg = new Image()
-        freshQrImg.src = displayQrCode.value
-        await new Promise<void>((resolve) => {
-          if (freshQrImg.complete && freshQrImg.naturalWidth > 0) {
-            resolve()
-          } else {
-            freshQrImg.onload = () => resolve()
-            freshQrImg.onerror = () => resolve()
-            setTimeout(resolve, 800)
-          }
-        })
-        if (freshQrImg.naturalWidth > 0) {
-          // Clear to white first, then draw QR code
-          ctx.fillStyle = '#ffffff'
-          ctx.fillRect(x, y, w, h)
-          ctx.drawImage(freshQrImg, x, y, w, h)
+    cardEl.setAttribute('data-qr-print-target', 'true')
+    cardEl.style.setProperty('--qr-print-scale', String(scale))
+    cardEl.style.setProperty('--qr-print-width', `${contentWidth}px`)
+    document.body.classList.add('is-printing-qr-card')
+
+    // Inject scoped A5 print stylesheet dynamically
+    const styleEl = document.createElement('style')
+    styleEl.id = PRINT_STYLE_ID
+    styleEl.textContent = `
+      @page {
+        size: 148mm 210mm;
+        margin: ${PAGE_MARGIN_MM}mm;
+      }
+      @media print {
+        html, body {
+          margin: 0 !important;
+          padding: 0 !important;
+          background: #ffffff !important;
+          width: 100% !important;
+          height: auto !important;
+          overflow: visible !important;
         }
+        body.is-printing-qr-card *:not([data-qr-print-ancestor]):not([data-qr-print-target]):not([data-qr-print-target] *) {
+          display: none !important;
+        }
+        body.is-printing-qr-card [data-qr-print-ancestor] {
+          margin: 0 !important;
+          padding: 0 !important;
+          border: none !important;
+          box-shadow: none !important;
+          background: transparent !important;
+          width: 100% !important;
+          max-width: none !important;
+          min-height: 0 !important;
+          height: auto !important;
+          overflow: visible !important;
+          position: static !important;
+          transform: none !important;
+          display: block !important;
+        }
+        body.is-printing-qr-card [data-qr-print-target] {
+          width: var(--qr-print-width, auto) !important;
+          margin: 0 auto !important;
+          transform: scale(var(--qr-print-scale, 1)) !important;
+          transform-origin: top center !important;
+          break-inside: avoid !important;
+          page-break-inside: avoid !important;
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
+        }
+        body.is-printing-qr-card [data-qr-print-target] * {
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
+        }
+      }
+    `
+    document.head.appendChild(styleEl)
+
+    let cleanedUp = false
+    const cleanup = () => {
+      if (cleanedUp) return
+      cleanedUp = true
+      window.removeEventListener('afterprint', cleanup)
+      document.body.classList.remove('is-printing-qr-card')
+      cardEl.removeAttribute('data-qr-print-target')
+      cardEl.style.removeProperty('--qr-print-scale')
+      cardEl.style.removeProperty('--qr-print-width')
+      ancestors.forEach((el) => el.removeAttribute('data-qr-print-ancestor'))
+      styleEl.remove()
+      isPrinting.value = false
+      if (activePrintCleanup === cleanup) {
+        activePrintCleanup = null
       }
     }
 
-    // 5. Trigger image download
-    const link = document.createElement('a')
-    const orderIdPrefix = (props.order.id || 'order').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 8).toUpperCase()
-    link.download = `amtrans-order-${orderIdPrefix || 'QR'}.png`
-    link.href = canvas.toDataURL('image/png')
-    link.click()
+    activePrintCleanup = cleanup
+    window.addEventListener('afterprint', cleanup, { once: true })
+
+    // Trigger native browser print dialog
+    window.print()
   } catch (err) {
-    console.error('Download QR card failed:', err)
-  } finally {
-    isDownloading.value = false
+    console.error('Print QR card failed:', err)
+    if (activePrintCleanup) {
+      activePrintCleanup()
+    } else {
+      isPrinting.value = false
+    }
   }
 }
+
+onBeforeUnmount(() => {
+  if (activePrintCleanup) {
+    activePrintCleanup()
+  }
+})
 </script>

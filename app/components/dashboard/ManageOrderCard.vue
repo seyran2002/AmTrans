@@ -2,9 +2,11 @@
   <div
     :class="[
       'bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border shadow-sm hover:shadow-md transition-all duration-300 flex flex-col justify-between group relative overflow-hidden',
-      order.status === 'PENDING_ESTIMATE'
-        ? 'border-amber-300/90 bg-amber-50/20 hover:border-amber-400'
-        : 'border-slate-200/90 hover:border-slate-300'
+      selected
+        ? 'ring-2 ring-primary/40 border-primary/60'
+        : order.status === 'PENDING_ESTIMATE'
+          ? 'border-amber-300/90 bg-amber-50/20 hover:border-amber-400'
+          : 'border-slate-200/90 hover:border-slate-300'
     ]"
   >
     <!-- Top Status Accent Bar -->
@@ -20,11 +22,20 @@
       <div class="flex items-start justify-between gap-3 pt-1 mb-4">
         <div>
           <div class="flex items-center gap-2 flex-wrap">
+            <input
+              v-if="selectable"
+              type="checkbox"
+              :checked="selected"
+              :aria-label="t('manageOrders.selectOrder')"
+              @change="emit('toggle-select', order.id)"
+              @click.stop
+              class="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary/40 focus:ring-2 cursor-pointer accent-primary shrink-0"
+            />
             <NuxtLink
               :to="localePath(`/dashboard/manage-orders/${order.id}`)"
               class="font-mono text-xs font-bold text-slate-600 hover:text-primary uppercase tracking-wider bg-slate-100 hover:bg-primary/10 px-2 py-0.5 rounded-lg border border-slate-200/60 transition-colors"
             >
-              #{{ order.id.slice(0, 8).toUpperCase() }}
+              {{ order.trackingNumber }}
             </NuxtLink>
             <BaseBadge :variant="statusBadgeVariant(order.status)">
               <span class="w-1.5 h-1.5 rounded-full" :class="statusDotClass(order.status)" />
@@ -145,7 +156,7 @@
             <span class="text-slate-800 font-bold ml-auto">{{ order.packages?.length ?? 1 }}</span>
           </div>
 
-          <div class="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-100 min-w-0" :title="billableWeight > actualWeight ? `${t('manageOrders.billableWeight')}: ${billableWeight} kg (min 5kg)` : undefined">
+          <div class="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-100 min-w-0" :title="billableWeight > actualWeight ? `${t('manageOrders.billableWeight')}: ${billableWeight} kg (min ${minWeight} kg)` : undefined">
             <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3" />
             </svg>
@@ -443,7 +454,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useI18n } from '~/composables/useI18n'
 import { useSystemSettings } from '~/composables/useSystemSettings'
 import { calculateTotalOrderWeights } from '~/utils/packageCalculator'
@@ -453,12 +464,25 @@ import type { Order, OrderStatus, OrderUser } from '~/types/order'
 
 interface Props {
   order: Order
+  selectable?: boolean
+  selected?: boolean
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), {
+  selectable: false,
+  selected: false
+})
+
+const emit = defineEmits<{
+  (e: 'toggle-select', orderId: string): void
+}>()
 const { t, currentLanguage } = useI18n()
-const { volumetricDivisor } = useSystemSettings()
+const { volumetricDivisor, minWeight, fetchSettings } = useSystemSettings()
 const localePath = useLocalePath()
+
+onMounted(() => {
+  fetchSettings().catch(() => {})
+})
 
 const orderWeights = computed(() => {
   return calculateTotalOrderWeights(props.order.packages || [], volumetricDivisor.value || 6000)
@@ -471,7 +495,7 @@ const billableWeight = computed<number>(() => {
   if (props.order.billableWeight !== undefined && props.order.billableWeight !== null && Number(props.order.billableWeight) > 0) {
     return Number(props.order.billableWeight)
   }
-  return Math.max(chargeableWeight.value, 5)
+  return Math.max(chargeableWeight.value, minWeight.value)
 })
 
 const effectivePrice = computed<number>(() => {

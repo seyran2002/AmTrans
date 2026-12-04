@@ -56,8 +56,8 @@ export interface ManifestSummary {
 }
 
 export interface ManifestResponse {
-  fromOffice: ManifestOfficeInfo
-  toOffice: ManifestOfficeInfo
+  fromCountry: ManifestCountryInfo
+  toCountry: ManifestCountryInfo
   status: 'AIRPORT'
   generatedAt: string
   summary: ManifestSummary

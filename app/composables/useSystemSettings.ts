@@ -1,13 +1,49 @@
 import { ref, computed } from 'vue'
 import { useApi } from '~/composables/useApi'
 
-export interface SystemSettings {
+export interface SystemSettingRecord {
   id: string
+  key: string
+  value: string
+  updatedAt?: string
+}
+
+export interface SystemSettings {
   volumetricDivisor: number
+  minWeight: number
 }
 
 export interface UpdateSystemSettingsPayload {
-  volumetricDivisor: number
+  volumetricDivisor?: number
+  minWeight?: number
+}
+
+const DEFAULT_VOLUMETRIC_DIVISOR = 6000
+const DEFAULT_MIN_WEIGHT = 1;
+
+const normalizeSettingsResponse = (
+  data: SystemSettingRecord[] | Partial<SystemSettings> | null | undefined
+): SystemSettings => {
+  if (Array.isArray(data)) {
+    const map = new Map(data.map((item) => [item.key, item.value]))
+    const rawDivisor = Number(map.get('volumetricDivisor'))
+    const rawMinWeight = Number(map.get('minWeight'))
+    return {
+      volumetricDivisor:
+        Number.isInteger(rawDivisor) && rawDivisor > 0 ? rawDivisor : DEFAULT_VOLUMETRIC_DIVISOR,
+      minWeight:
+        Number.isFinite(rawMinWeight) && rawMinWeight > 0 ? rawMinWeight : DEFAULT_MIN_WEIGHT
+    }
+  }
+
+  const rawDivisor = Number(data?.volumetricDivisor)
+  const rawMinWeight = Number(data?.minWeight)
+  return {
+    volumetricDivisor:
+      Number.isInteger(rawDivisor) && rawDivisor > 0 ? rawDivisor : DEFAULT_VOLUMETRIC_DIVISOR,
+    minWeight:
+      Number.isFinite(rawMinWeight) && rawMinWeight > 0 ? rawMinWeight : DEFAULT_MIN_WEIGHT
+  }
 }
 
 // In-flight promise tracker to deduplicate simultaneous calls across components
@@ -25,7 +61,12 @@ export function useSystemSettings() {
 
   const volumetricDivisor = computed<number>(() => {
     const div = Number(settings.value?.volumetricDivisor)
-    return div > 0 ? div : 6000
+    return div > 0 ? div : DEFAULT_VOLUMETRIC_DIVISOR
+  })
+
+  const minWeight = computed<number>(() => {
+    const weight = Number(settings.value?.minWeight)
+    return weight > 0 ? weight : DEFAULT_MIN_WEIGHT
   })
 
   const clearMessages = () => {
@@ -52,9 +93,10 @@ export function useSystemSettings() {
 
     inFlightPromise = (async () => {
       try {
-        const data = await apiFetch<SystemSettings>('/admin/settings', { method: 'GET' })
-        settings.value = data
-        return data
+        const raw = await apiFetch<SystemSettingRecord[] | SystemSettings>('/admin/settings', { method: 'GET' })
+        const normalized = normalizeSettingsResponse(raw)
+        settings.value = normalized
+        return normalized
       } catch (err: unknown) {
         const e = err as { data?: { message?: string | string[] }; message?: string }
         const msg = e?.data?.message || e?.message || 'Failed to load settings.'
@@ -78,11 +120,11 @@ export function useSystemSettings() {
     isSaving.value = true
     clearMessages()
     try {
-      const data = await apiFetch<SystemSettings>('/admin/settings', {
+      const raw = await apiFetch<SystemSettingRecord[] | SystemSettings>('/admin/settings', {
         method: 'PATCH',
         body: payload
       })
-      settings.value = data
+      settings.value = normalizeSettingsResponse(raw)
       return true
     } catch (err: unknown) {
       const e = err as { data?: { message?: string | string[] }; message?: string }
@@ -97,6 +139,7 @@ export function useSystemSettings() {
   return {
     settings,
     volumetricDivisor,
+    minWeight,
     isLoading,
     isSaving,
     error,

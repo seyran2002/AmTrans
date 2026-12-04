@@ -1,4 +1,5 @@
 import { computed, type Ref } from 'vue'
+import { useSystemSettings } from '~/composables/useSystemSettings'
 import { calculateTotalOrderWeights, type PackageDimensionInput } from '~/utils/packageCalculator'
 import { roundCurrencyAmount, formatCurrencyAmount } from '~/utils/currency'
 
@@ -16,6 +17,7 @@ export interface TariffRateInput {
 
 export interface SystemSettingsInput {
   volumetricDivisor?: number | string | null
+  minWeight?: number | string | null
 }
 
 export function useOrderCalculation(
@@ -23,13 +25,20 @@ export function useOrderCalculation(
   routeTariff: Ref<TariffRateInput | null | undefined>,
   settings: Ref<SystemSettingsInput | null | undefined>
 ) {
+  const { volumetricDivisor: defaultDivisor, minWeight: defaultMinWeight } = useSystemSettings()
+
   const formatPrice = (price?: number | string | null, currency: string = 'AMD'): string => {
     return formatCurrencyAmount(price, currency, false)
   }
 
   const volumetricDivisor = computed<number>(() => {
     const div = Number(settings.value?.volumetricDivisor)
-    return div > 0 ? div : 6000
+    return div > 0 ? div : defaultDivisor.value
+  })
+
+  const minWeight = computed<number>(() => {
+    const min = Number(settings.value?.minWeight)
+    return min > 0 ? min : defaultMinWeight.value
   })
 
   // ─── Multi-Package Support ───────────────────────────────────────────────
@@ -131,17 +140,15 @@ export function useOrderCalculation(
     return !isNaN(price) && price > 0 ? price : null
   })
 
-  // ─── Minimum Chargeable Weight Policy (5 kg minimum) ──────────────────────
-  const MIN_BILLABLE_KG = 5
-
+  // ─── Minimum Chargeable Weight Policy ───────────────────────────────────────
   const billableWeight = computed<number | null>(() => {
     if (chargeableWeight.value === null) return null
-    return Math.max(chargeableWeight.value, MIN_BILLABLE_KG)
+    return Math.max(chargeableWeight.value, minWeight.value)
   })
 
   const minimumPrice = computed<number | null>(() => {
     if (tariffPricePerKg.value === null) return null
-    return roundCurrencyAmount(tariffPricePerKg.value * MIN_BILLABLE_KG, 'AMD')
+    return roundCurrencyAmount(tariffPricePerKg.value * minWeight.value, 'AMD')
   })
 
   const calculatedOrderPrice = computed<number | null>(() => {
@@ -153,6 +160,7 @@ export function useOrderCalculation(
   return {
     formatPrice,
     volumetricDivisor,
+    minWeight,
     numericWeight,
     numericDimensions,
     volumetricWeight,

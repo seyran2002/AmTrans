@@ -39,6 +39,10 @@
             </span>
             <span class="text-xs font-bold text-slate-500 ml-1">AMD</span>
           </div>
+          <!-- Base Price (when additional charge is applied) -->
+          <div v-if="hasAdditionalCharge && effectiveOrder.price !== undefined && effectiveOrder.price !== null" class="text-[11px] font-medium text-slate-400">
+            {{ formatMoney(effectiveOrder.price, 'AMD') }} + {{ formatMoney(displayedAdditionalChargeAMD, 'AMD') }} AMD
+          </div>
           <!-- RUB Order Total (when rate is available) -->
           <div v-if="hasRubRate && orderTotalRUB !== null" class="text-xs font-semibold text-slate-500">
             <span>≈ {{ formatMoney(orderTotalRUB, 'RUB') }}</span>
@@ -104,6 +108,107 @@
       class="text-[11px] font-medium text-slate-400 text-right"
     >
       {{ t('payments.rateNotice').replace('{rate}', String(order.rate)) }}
+    </div>
+
+    <!-- ── Additional Charge Section ──────────────────────────────────── -->
+    <div class="pt-3 border-t border-slate-100 space-y-3">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div>
+          <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">
+            {{ t('payments.additionalCharge.title') }}
+          </h3>
+          <p class="text-[11px] text-slate-400 font-medium">
+            {{ t('payments.additionalCharge.subtitle') }}
+          </p>
+        </div>
+
+        <BaseButton
+          v-if="canRegisterPayment"
+          type="button"
+          variant="outline"
+          size="sm"
+          :block="false"
+          @click="openAdditionalChargeModal"
+        >
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path
+              v-if="hasAdditionalCharge"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+            />
+            <path
+              v-else
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M12 6v6m0 0v6m0-6h6m-6 0H6"
+            />
+          </svg>
+          <span>
+            {{ hasAdditionalCharge ? t('payments.additionalCharge.editButton') : t('payments.additionalCharge.addButton') }}
+          </span>
+        </BaseButton>
+      </div>
+
+      <SuccessBanner v-if="additionalChargeSuccess" :message="additionalChargeSuccess" />
+
+      <div
+        v-if="hasAdditionalCharge || additionalChargeResult"
+        class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"
+      >
+        <!-- Additional Charge Amount & Currency -->
+        <div class="p-3 rounded-2xl bg-amber-50/70 border border-amber-200/80">
+          <span class="text-[10px] font-bold text-amber-800 uppercase tracking-wider block">
+            {{ t('payments.additionalCharge.amount') }}
+          </span>
+          <div class="mt-1 font-extrabold text-sm text-amber-950">
+            {{ formatMoney(displayedAdditionalCharge, displayedAdditionalChargeCurrency || 'AMD') }}
+            <span class="text-xs font-bold ml-0.5">{{ displayedAdditionalChargeCurrency || 'AMD' }}</span>
+          </div>
+        </div>
+
+        <!-- AMD Equivalent -->
+        <div class="p-3 rounded-2xl bg-slate-50/80 border border-slate-200/80">
+          <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+            {{ t('payments.additionalCharge.amdEquivalent') }}
+          </span>
+          <div class="mt-1 font-extrabold text-sm text-slate-900">
+            {{ formatMoney(displayedAdditionalChargeAMD, 'AMD') }}
+            <span class="text-xs font-bold text-slate-500 ml-0.5">AMD</span>
+          </div>
+        </div>
+
+        <!-- Updated Total Order Price -->
+        <div class="p-3 rounded-2xl bg-slate-50/80 border border-slate-200/80">
+          <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+            {{ t('payments.additionalCharge.updatedTotal') }}
+          </span>
+          <div class="mt-1 font-extrabold text-sm text-slate-900">
+            {{ formatMoney(displayedTotalPrice, 'AMD') }}
+            <span class="text-xs font-bold text-slate-500 ml-0.5">AMD</span>
+          </div>
+        </div>
+
+        <!-- Remaining Balance -->
+        <div class="p-3 rounded-2xl bg-primary/5 border border-primary/20">
+          <span class="text-[10px] font-bold text-primary uppercase tracking-wider block">
+            {{ t('payments.additionalCharge.remainingBalance') }}
+          </span>
+          <div class="mt-1 font-extrabold text-sm text-primary">
+            {{ formatMoney(displayedRemainingBalance, 'AMD') }}
+            <span class="text-xs font-bold text-primary/70 ml-0.5">AMD</span>
+          </div>
+        </div>
+      </div>
+
+      <div
+        v-else
+        class="p-3 rounded-2xl bg-slate-50/70 border border-slate-200/70 text-xs font-medium text-slate-500"
+      >
+        {{ t('payments.additionalCharge.none') }}
+      </div>
     </div>
 
     <!-- ── Payment History (when payments exist) ─────────────────────── -->
@@ -264,6 +369,131 @@
         </div>
       </form>
     </div>
+
+    <!-- ── Add / Edit Additional Charge Modal (Admin/Operator Only) ───── -->
+    <Transition name="fade-modal">
+      <div
+        v-if="canRegisterPayment && isAdditionalChargeModalOpen"
+        class="popup fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm overflow-y-auto"
+        @click.self="closeAdditionalChargeModal"
+      >
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-100 transform transition-all animate-scale-up my-8 space-y-5">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h3 class="text-lg font-extrabold text-slate-900">
+                {{ hasAdditionalCharge ? t('payments.additionalCharge.editTitle') : t('payments.additionalCharge.addTitle') }}
+              </h3>
+              <p class="text-xs text-slate-500 font-medium mt-1">
+                {{ t('payments.additionalCharge.modalSubtitle') }}
+              </p>
+            </div>
+            <button
+              type="button"
+              :disabled="isSubmittingAdditionalCharge"
+              @click="closeAdditionalChargeModal"
+              class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+
+          <AlertBanner v-if="additionalChargeApiError" :message="additionalChargeApiError" />
+
+          <form @submit.prevent="handleSubmitAdditionalCharge" class="space-y-4" novalidate>
+            <!-- Currency Selector -->
+            <div class="space-y-1.5">
+              <label class="block text-xs font-bold uppercase tracking-wider text-primary/90">
+                {{ t('payments.additionalCharge.currency') }}
+                <span class="text-tertiary ml-0.5 font-bold">*</span>
+              </label>
+              <div class="grid grid-cols-2 p-1 bg-slate-100 rounded-2xl border border-slate-200/80 gap-1">
+                <button
+                  type="button"
+                  :disabled="isSubmittingAdditionalCharge"
+                  class="py-2.5 px-3 rounded-xl text-xs font-bold transition-all select-none focus:outline-none disabled:cursor-not-allowed cursor-pointer"
+                  :class="additionalChargeCurrency === 'AMD' ? 'bg-primary text-white shadow-xs' : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'"
+                  @click="setAdditionalChargeCurrency('AMD')"
+                >
+                  AMD
+                </button>
+                <button
+                  type="button"
+                  :disabled="isSubmittingAdditionalCharge"
+                  class="py-2.5 px-3 rounded-xl text-xs font-bold transition-all select-none focus:outline-none disabled:cursor-not-allowed cursor-pointer"
+                  :class="additionalChargeCurrency === 'RUB' ? 'bg-primary text-white shadow-xs' : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'"
+                  @click="setAdditionalChargeCurrency('RUB')"
+                >
+                  RUB
+                </button>
+              </div>
+            </div>
+
+            <!-- Amount Input -->
+            <div class="space-y-1.5">
+              <label for="additional-charge-amount" class="block text-xs font-bold uppercase tracking-wider text-primary/90">
+                {{ t('payments.additionalCharge.amount') }}
+                <span class="text-tertiary ml-0.5 font-bold">*</span>
+              </label>
+              <div class="relative group">
+                <input
+                  id="additional-charge-amount"
+                  v-model="additionalChargeAmount"
+                  type="number"
+                  step="any"
+                  min="0"
+                  :placeholder="t('payments.additionalCharge.amountPlaceholder')"
+                  :disabled="isSubmittingAdditionalCharge"
+                  @input="clearAdditionalChargeErrors"
+                  class="w-full py-3 px-4 pr-16 text-sm font-semibold transition-all duration-200 outline-none rounded-2xl text-slate-900 placeholder:text-slate-400 shadow-xs focus:ring-4 focus:ring-primary/10 disabled:opacity-60 disabled:cursor-not-allowed bg-white"
+                  :class="[
+                    additionalChargeAmountError
+                      ? 'border-2 border-tertiary/80 bg-red-50/40 text-tertiary focus:border-tertiary'
+                      : 'border border-slate-300 hover:border-slate-400 focus:border-primary'
+                  ]"
+                />
+                <div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none">
+                  <span class="text-xs font-bold text-slate-500 bg-slate-100 px-2 py-1 rounded-lg border border-slate-200">
+                    {{ additionalChargeCurrency }}
+                  </span>
+                </div>
+              </div>
+              <p v-if="additionalChargeAmountError" class="text-xs text-tertiary font-semibold flex items-center gap-1.5 mt-1 animate-fade-in">
+                <svg class="w-3.5 h-3.5 shrink-0 text-tertiary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+                <span>{{ additionalChargeAmountError }}</span>
+              </p>
+            </div>
+
+            <!-- Modal Actions -->
+            <div class="flex items-center justify-end gap-3 pt-2">
+              <BaseButton
+                type="button"
+                variant="outline"
+                size="md"
+                :block="false"
+                :disabled="isSubmittingAdditionalCharge"
+                @click="closeAdditionalChargeModal"
+              >
+                {{ t('payments.additionalCharge.cancel') }}
+              </BaseButton>
+              <BaseButton
+                type="submit"
+                variant="primary"
+                size="md"
+                :block="false"
+                :loading="isSubmittingAdditionalCharge"
+                :disabled="isSubmittingAdditionalCharge"
+              >
+                {{ isSubmittingAdditionalCharge ? t('payments.additionalCharge.submitting') : t('payments.additionalCharge.submit') }}
+              </BaseButton>
+            </div>
+          </form>
+        </div>
+      </div>
+    </Transition>
   </div>
 </template>
 
@@ -277,7 +507,14 @@ import BaseButton from '~/components/ui/BaseButton.vue'
 import AlertBanner from '~/components/ui/AlertBanner.vue'
 import SuccessBanner from '~/components/ui/SuccessBanner.vue'
 import { roundCurrencyAmount, formatCurrencyAmount } from '~/utils/currency'
-import type { Order, Payment, PaymentSummary, PaymentStatus, CreatePaymentResponse } from '~/types/order'
+import type {
+  Order,
+  Payment,
+  PaymentSummary,
+  PaymentStatus,
+  CreatePaymentResponse,
+  SetAdditionalChargeResponse
+} from '~/types/order'
 
 interface Props {
   order: Order
@@ -301,6 +538,25 @@ const errorMessage = ref<string | null>(null)
 const successMessage = ref<string | null>(null)
 const internalSummary = ref<PaymentSummary | null>(null)
 const localPayments = ref<Payment[]>([])
+const localOrder = ref<Order | null>(null)
+const additionalChargeResult = ref<SetAdditionalChargeResponse | null>(null)
+
+// ─── Additional Charge Modal State ──────────────────────────────────────────
+const isAdditionalChargeModalOpen = ref(false)
+const additionalChargeAmount = ref<string>('')
+const additionalChargeCurrency = ref<'AMD' | 'RUB'>('AMD')
+const isSubmittingAdditionalCharge = ref(false)
+const additionalChargeAmountError = ref<string | null>(null)
+const additionalChargeApiError = ref<string | null>(null)
+const additionalChargeSuccess = ref<string | null>(null)
+
+watch(
+  () => props.order,
+  (newOrder) => {
+    localOrder.value = newOrder
+  },
+  { immediate: true }
+)
 
 // Synchronize local payments from props.order.payments
 watch(
@@ -338,48 +594,30 @@ const currentSummary = computed<PaymentSummary>(() => {
   if (internalSummary.value) {
     return internalSummary.value
   }
-  if (props.order.paymentSummary) {
-    return props.order.paymentSummary
+  if (effectiveOrder.value.paymentSummary) {
+    return effectiveOrder.value.paymentSummary
   }
 
-  const totalAMD = roundCurrencyAmount(props.order.price ?? 0, 'AMD')
+  const totalAMD = roundCurrencyAmount(
+    effectiveOrder.value.totalPrice ?? effectiveOrder.value.price ?? 0,
+    'AMD'
+  )
+  const paidAMD = roundCurrencyAmount(effectiveOrder.value.totalPaid ?? 0, 'AMD')
+  const remainingAMD = roundCurrencyAmount(
+    effectiveOrder.value.remainingBalance ?? Math.max(0, totalAMD - paidAMD),
+    'AMD'
+  )
   const rate = orderRate.value
-
-  let paidAMD = 0
-  const payments = allPayments.value
-  if (payments && payments.length > 0) {
-    for (const payment of payments) {
-      const pAmount = Number(payment.amount)
-      if (isNaN(pAmount) || pAmount <= 0) continue
-
-      if (payment.currency === 'AMD') {
-        paidAMD += roundCurrencyAmount(pAmount, 'AMD')
-      } else if (payment.currency === 'RUB') {
-        const rubAmount = roundCurrencyAmount(pAmount, 'RUB')
-        if (rate && rate > 0) {
-          paidAMD += roundCurrencyAmount(rubAmount * rate, 'AMD')
-        }
-      }
-    }
-  }
-  paidAMD = roundCurrencyAmount(paidAMD, 'AMD')
-
-  let remainingAMD = roundCurrencyAmount(Math.max(0, totalAMD - paidAMD), 'AMD')
-  if (remainingAMD < 5) {
-    remainingAMD = 0
-  }
 
   const remainingRUB = rate && remainingAMD > 0
     ? roundCurrencyAmount(remainingAMD / rate, 'RUB').toFixed(2)
     : '0.00'
 
   let paymentStatus: PaymentStatus = 'UNPAID'
-  if (remainingAMD === 0 && totalAMD > 0) {
+  if (remainingAMD <= 0) {
     paymentStatus = 'PAID'
   } else if (paidAMD > 0) {
     paymentStatus = 'PARTIALLY_PAID'
-  } else if (totalAMD <= 0) {
-    paymentStatus = 'PAID'
   }
 
   return {
@@ -498,12 +736,149 @@ function getLocalizedPaymentError(code: string | null): string {
     'UNSUPPORTED_PAYMENT_CURRENCY',
     'PAYMENT_EXCEEDS_REMAINING_BALANCE',
     'PAYMENT_ALREADY_COMPLETED',
-    'ORDER_RATE_NOT_AVAILABLE'
+    'ORDER_RATE_NOT_AVAILABLE',
+    'INVALID_ADDITIONAL_CHARGE_AMOUNT',
+    'ADDITIONAL_CHARGE_CURRENCY_REQUIRED',
+    'UNSUPPORTED_ADDITIONAL_CHARGE_CURRENCY'
   ]
   if (validCodes.includes(code)) {
     return t(`payments.errors.${code}`)
   }
   return t('payments.errors.UNKNOWN_ERROR')
+}
+
+// ─── Additional Charge Derived State & Actions ──────────────────────────────
+const effectiveOrder = computed<Order>(() => localOrder.value || props.order)
+
+const displayedAdditionalCharge = computed<number>(() => {
+  const raw = additionalChargeResult.value?.additionalCharge ?? effectiveOrder.value.additionalCharge ?? 0
+  const n = Number(raw)
+  return Number.isFinite(n) ? n : 0
+})
+
+const displayedAdditionalChargeCurrency = computed<'AMD' | 'RUB' | null>(() => {
+  return additionalChargeResult.value?.additionalChargeCurrency ?? effectiveOrder.value.additionalChargeCurrency ?? null
+})
+
+const displayedAdditionalChargeAMD = computed<number>(() => {
+  if (additionalChargeResult.value?.additionalChargeAMD !== undefined) {
+    return Number(additionalChargeResult.value.additionalChargeAMD) || 0
+  }
+  if (effectiveOrder.value.additionalChargeAMD !== undefined && effectiveOrder.value.additionalChargeAMD !== null) {
+    return Number(effectiveOrder.value.additionalChargeAMD) || 0
+  }
+  if (displayedAdditionalChargeCurrency.value === 'AMD') {
+    return displayedAdditionalCharge.value
+  }
+  return 0
+})
+
+const hasAdditionalCharge = computed<boolean>(() => displayedAdditionalCharge.value > 0)
+
+const displayedTotalPrice = computed<string>(() => {
+  return additionalChargeResult.value?.totalPrice ?? currentSummary.value.orderTotalAMD
+})
+
+const displayedRemainingBalance = computed<string>(() => {
+  return additionalChargeResult.value?.remainingBalance ?? currentSummary.value.remainingAMD
+})
+
+function openAdditionalChargeModal() {
+  if (!canRegisterPayment.value) return
+  additionalChargeAmount.value = hasAdditionalCharge.value ? String(displayedAdditionalCharge.value) : ''
+  additionalChargeCurrency.value = displayedAdditionalChargeCurrency.value || 'AMD'
+  additionalChargeAmountError.value = null
+  additionalChargeApiError.value = null
+  isAdditionalChargeModalOpen.value = true
+}
+
+function closeAdditionalChargeModal() {
+  if (isSubmittingAdditionalCharge.value) return
+  isAdditionalChargeModalOpen.value = false
+  additionalChargeAmountError.value = null
+  additionalChargeApiError.value = null
+}
+
+function setAdditionalChargeCurrency(cur: 'AMD' | 'RUB') {
+  additionalChargeCurrency.value = cur
+  clearAdditionalChargeErrors()
+}
+
+function clearAdditionalChargeErrors() {
+  additionalChargeAmountError.value = null
+  additionalChargeApiError.value = null
+}
+
+const handleSubmitAdditionalCharge = async () => {
+  if (isSubmittingAdditionalCharge.value || !canRegisterPayment.value) return
+
+  additionalChargeAmountError.value = null
+  additionalChargeApiError.value = null
+  additionalChargeSuccess.value = null
+
+  const trimmed = `${additionalChargeAmount.value}`.trim()
+  if (!trimmed || isNaN(Number(trimmed))) {
+    additionalChargeAmountError.value = t('payments.additionalCharge.errAmountRequired')
+    return
+  }
+
+  const numericAmount = Number(trimmed)
+  if (numericAmount < 0) {
+    additionalChargeAmountError.value = t('payments.additionalCharge.errAmountNonNegative')
+    return
+  }
+
+  try {
+    isSubmittingAdditionalCharge.value = true
+    const response = await ordersService.setAdditionalCharge(props.order.id, {
+      amount: numericAmount,
+      currency: additionalChargeCurrency.value
+    })
+
+    additionalChargeResult.value = response
+    internalSummary.value = {
+      ...currentSummary.value,
+      orderTotalAMD: response.totalPrice,
+      remainingAMD: response.remainingBalance
+    }
+
+    // Refresh full order/payment summary from backend
+    try {
+      const refreshedOrder = await ordersService.getOrder(props.order.id)
+      localOrder.value = refreshedOrder
+      additionalChargeResult.value = null
+      internalSummary.value = refreshedOrder?.paymentSummary ?? null
+      if (refreshedOrder?.payments) {
+        localPayments.value = [...refreshedOrder.payments]
+      }
+      if (refreshedOrder?.paymentSummary) {
+        emit('updated', {
+          id: '',
+          orderId: refreshedOrder.id,
+          amount: response.additionalCharge,
+          currency: response.additionalChargeCurrency || 'AMD',
+          createdById: '',
+          createdAt: new Date().toISOString(),
+          paymentSummary: refreshedOrder.paymentSummary
+        })
+      }
+    } catch {
+      // Keep backend-calculated response values if order refresh fails
+    }
+
+    isAdditionalChargeModalOpen.value = false
+    additionalChargeSuccess.value = t('payments.additionalCharge.success')
+    setTimeout(() => {
+      additionalChargeSuccess.value = null
+    }, 4000)
+  } catch (err: any) {
+    const code = extractErrorCode(err)
+    additionalChargeApiError.value = code
+      ? getLocalizedPaymentError(code)
+      : t('payments.additionalCharge.saveError')
+  } finally {
+    isSubmittingAdditionalCharge.value = false
+  }
 }
 
 // ─── Form Submission ────────────────────────────────────────────────────────

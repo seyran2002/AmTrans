@@ -1,5 +1,5 @@
 import { useApi } from '~/composables/useApi'
-import type { ManifestOfficeInfo, ManifestResponse } from '~/types/manifest'
+import type { ManifestCountryInfo, ManifestResponse } from '~/types/manifest'
 
 /**
  * useManifestApi
@@ -10,29 +10,29 @@ export function useManifestApi() {
   const { apiFetch } = useApi()
 
   /**
-   * Fetches available offices with countries for origin/destination route selection.
-   * GET /manifests/offices
+   * Fetches available countries for origin/destination route selection.
+   * GET /manifests/countries
    */
-  const getOffices = async (): Promise<ManifestOfficeInfo[]> => {
-    return apiFetch<ManifestOfficeInfo[]>('/manifests/offices')
+  const getCountries = async (): Promise<ManifestCountryInfo[]> => {
+    return apiFetch<ManifestCountryInfo[]>('/manifests/countries')
   }
 
   /**
-   * Fetches cargo manifest for a specific route (fromOfficeId -> toOfficeId).
+   * Fetches cargo manifest for a specific route (fromCountryId -> toCountryId).
    * Strictly scopes orders with status: "AIRPORT".
-   * GET /manifests?fromOfficeId=...&toOfficeId=...
+   * GET /manifests?fromCountryId=...&toCountryId=...
    */
-  const getManifest = async (fromOfficeId: string, toOfficeId: string): Promise<ManifestResponse> => {
+  const getManifest = async (fromCountryId: string, toCountryId: string): Promise<ManifestResponse> => {
     return apiFetch<ManifestResponse>('/manifests', {
       params: {
-        fromOfficeId,
-        toOfficeId
+        fromCountryId,
+        toCountryId
       }
     })
   }
 
   return {
-    getOffices,
+    getCountries,
     getManifest
   }
 }

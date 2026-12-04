@@ -5,6 +5,8 @@ import type {
   OrderStatus,
   CreatePaymentPayload,
   CreatePaymentResponse,
+  SetAdditionalChargePayload,
+  SetAdditionalChargeResponse,
   OriginOfficeSummary
 } from '~/types/order'
 
@@ -170,6 +172,48 @@ export const ordersService = {
 
     return await apiFetch<OriginOfficeSummary>(`/orders/by-office/${officeId}/origin-summary`, {
       method: 'GET'
+    })
+  },
+
+  /**
+   * Sets or updates an order's additional charge (ADMIN/OPERATOR).
+   * POST /orders/:orderId/additional-charge
+   */
+  async setAdditionalCharge(
+    orderId: string,
+    payload: SetAdditionalChargePayload
+  ): Promise<SetAdditionalChargeResponse> {
+    const { apiFetch } = useApi()
+
+    return await apiFetch<SetAdditionalChargeResponse>(`/orders/${orderId}/additional-charge`, {
+      method: 'POST',
+      body: payload
+    })
+  },
+
+  /**
+   * Assigns, changes, or unassigns a driver for an IN_TRANSIT order (ADMIN/OPERATOR).
+   * PATCH /orders/:orderId/driver
+   */
+  async assignDriver(orderId: string, driverId: string | null): Promise<Order> {
+    const { apiFetch } = useApi()
+
+    return await apiFetch<Order>(`/orders/${encodeURIComponent(orderId)}/driver`, {
+      method: 'PATCH',
+      body: { driverId }
+    })
+  },
+
+  /**
+   * Bulk deletes orders by IDs (ADMIN only).
+   * DELETE /orders
+   */
+  async bulkDeleteOrders(orderIds: string[]): Promise<{ deletedCount: number }> {
+    const { apiFetch } = useApi()
+
+    return await apiFetch<{ deletedCount: number }>('/orders', {
+      method: 'DELETE',
+      body: { orderIds }
     })
   }
 }

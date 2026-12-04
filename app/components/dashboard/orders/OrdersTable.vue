@@ -201,7 +201,7 @@
               <td class="py-3.5 sm:py-4 px-3.5 sm:px-5 text-slate-600">
                 <div>{{ getOrderWeight(order) }} kg</div>
                 <div v-if="getBillableWeight(order) > getOrderWeight(order)" class="text-[11px] text-amber-700 font-medium" :title="t('orders.billableWeight')">
-                  {{ getBillableWeight(order) }} kg (min 5kg)
+                  {{ getBillableWeight(order) }} kg (min {{ minWeight }} kg)
                 </div>
               </td>
 
@@ -343,7 +343,7 @@ const emit = defineEmits<{
 }>()
 
 const { t, currentLanguage } = useI18n()
-const { volumetricDivisor } = useSystemSettings()
+const { volumetricDivisor, minWeight } = useSystemSettings()
 
 // ── Estimate Confirm State ────────────────────────────────────────────────
 const confirmingEstimate = ref<{ orderId: string; action: 'accept' | 'cancel' } | null>(null)
@@ -443,7 +443,7 @@ const getBillableWeight = (order: Order): number => {
     return Number(order.billableWeight)
   }
   const chargeable = getChargeableWeight(order)
-  return Math.max(chargeable, 5)
+  return Math.max(chargeable, minWeight.value)
 }
 
 const getCalculatedPrice = (order: Order): number | null => {

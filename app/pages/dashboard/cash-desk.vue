@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue'
+import { useAuth } from '~/composables/useAuth'
 import { useI18n } from '~/composables/useI18n'
 import { useOffices } from '~/composables/useOffices'
 import { paymentService, type CashDeskPaymentItem, type CashDeskOperator, type CashDeskOffice } from '~/services/payment.service'
@@ -10,12 +11,22 @@ import AlertBanner from '~/components/ui/AlertBanner.vue'
 import EmptyState from '~/components/ui/EmptyState.vue'
 
 definePageMeta({
-  middleware: ['auth', 'admin'],
+  middleware: ['auth', 'admin-or-operator'],
   layout: 'dashboard'
 })
 
+const { user } = useAuth()
 const { t, currentLanguage } = useI18n()
 const { offices, isLoading: isOfficesLoading, fetchOffices } = useOffices()
+
+const isAdmin = computed<boolean>(() => user.value?.role?.toUpperCase() === 'ADMIN')
+const isOperator = computed<boolean>(() => user.value?.role?.toUpperCase() === 'OPERATOR')
+const operatorOfficeId = computed<string>(() => {
+  return (user.value?.officeId || user.value?.office?.id || '').trim()
+})
+const hasNoAssignedOffice = computed<boolean>(() => {
+  return isOperator.value && !operatorOfficeId.value
+})
 
 // ── Filters State ──────────────────────────────────────────────────────────
 const fromDate = ref<string>('')
@@ -47,8 +58,13 @@ const officeOptions = computed<SelectOption[]>(() => {
   return options
 })
 
+const effectiveOfficeId = computed<string>(() => {
+  if (isOperator.value) return operatorOfficeId.value
+  return selectedOfficeId.value.trim()
+})
+
 const hasActiveFilters = computed<boolean>(() => {
-  return Boolean(fromDate.value || toDate.value || selectedOfficeId.value)
+  return Boolean(fromDate.value || toDate.value || (isAdmin.value && selectedOfficeId.value))
 })
 
 // ── Totals when Office is selected ─────────────────────────────────────────
@@ -89,6 +105,14 @@ const formatDate = (dateStr: string): string => {
 
 // ── Data Fetching ──────────────────────────────────────────────────────────
 const fetchPayments = async () => {
+  if (hasNoAssignedOffice.value) {
+    payments.value = []
+    totalCount.value = 0
+    lastFetchedKey = ''
+    errorMessage.value = null
+    return
+  }
+
   // Validate date range if both dates are present
   if (fromDate.value && toDate.value && fromDate.value > toDate.value) {
     errorMessage.value = t('cashDesk.errors.invalidDateRange')
@@ -99,7 +123,7 @@ const fetchPayments = async () => {
 
   const cleanFromDate = fromDate.value.trim() || undefined
   const cleanToDate = toDate.value.trim() || undefined
-  const cleanOfficeId = selectedOfficeId.value.trim() || undefined
+  const cleanOfficeId = effectiveOfficeId.value || undefined
 
   const paramsKey = JSON.stringify({ cleanFromDate, cleanToDate, cleanOfficeId })
   if (paramsKey === lastFetchedKey && !errorMessage.value) {
@@ -141,19 +165,22 @@ const fetchPayments = async () => {
 const resetFilters = () => {
   fromDate.value = ''
   toDate.value = ''
-  selectedOfficeId.value = ''
+  if (isAdmin.value) {
+    selectedOfficeId.value = ''
+  }
 }
 
 // ── Watchers & Lifecycle ───────────────────────────────────────────────────
-watch([fromDate, toDate, selectedOfficeId], () => {
+watch([fromDate, toDate, selectedOfficeId, operatorOfficeId], () => {
   fetchPayments()
 })
 
 onMounted(async () => {
-  await Promise.all([
-    fetchOffices(),
-    fetchPayments()
-  ])
+  const tasks: Promise<unknown>[] = [fetchPayments()]
+  if (isAdmin.value) {
+    tasks.push(fetchOffices())
+  }
+  await Promise.all(tasks)
 })
 </script>
 
@@ -179,9 +206,33 @@ onMounted(async () => {
       </div>
     </div>
 
+    <!-- No Assigned Office Warning (OPERATOR without officeId) -->
+    <div
+      v-if="hasNoAssignedOffice"
+      class="p-4 sm:p-6 rounded-2xl sm:rounded-3xl bg-amber-50/80 border border-amber-200 text-amber-900 shadow-sm flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4"
+    >
+      <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 border border-amber-200">
+        <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+      </div>
+      <div>
+        <h3 class="text-sm sm:text-base font-bold text-amber-950 mb-0.5">
+          {{ t('cashDesk.errors.noOfficeAssigned') }}
+        </h3>
+        <p class="text-xs text-amber-800 leading-relaxed">
+          {{ t('cashDesk.errors.noOfficeAssignedHint') }}
+        </p>
+      </div>
+    </div>
+
+    <template v-else>
     <!-- Filters Section -->
     <div class="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200/90 shadow-sm space-y-4">
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 items-end">
+      <div
+        class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 items-end"
+        :class="isAdmin ? 'lg:grid-cols-3' : 'lg:grid-cols-2'"
+      >
         <!-- 1. From Date -->
         <div>
           <BaseInput
@@ -190,6 +241,7 @@ onMounted(async () => {
             type="date"
             :max="toDate || undefined"
             :label="t('cashDesk.filters.fromDate')"
+            :show-optional-text="false"
           />
         </div>
 
@@ -201,11 +253,12 @@ onMounted(async () => {
             type="date"
             :min="fromDate || undefined"
             :label="t('cashDesk.filters.toDate')"
+            :show-optional-text="false"
           />
         </div>
 
-        <!-- 3. Office Selector -->
-        <div>
+        <!-- 3. Office Selector (ADMIN only) -->
+        <div v-if="isAdmin">
           <BaseSelect
             id="cashdesk-office"
             v-model="selectedOfficeId"
@@ -234,9 +287,9 @@ onMounted(async () => {
       </div>
     </div>
 
-    <!-- Office Currency Totals (Shown when an office is selected) -->
+    <!-- Office Currency Totals (Shown when an office is active) -->
     <div
-      v-if="selectedOfficeId"
+      v-if="effectiveOfficeId"
       class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 animate-fade-in"
     >
       <!-- Loading Skeleton for Totals -->
@@ -384,5 +437,6 @@ onMounted(async () => {
         </table>
       </div>
     </div>
+    </template>
   </div>
 </template>

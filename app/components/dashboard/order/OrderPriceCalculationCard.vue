@@ -113,7 +113,7 @@
               v-if="billableWeight !== null && chargeableWeight !== null && billableWeight > chargeableWeight"
               class="text-[10px] font-bold text-amber-700 bg-amber-100 border border-amber-200 px-1.5 py-0.5 rounded whitespace-nowrap"
             >
-              min 5 kg
+              min {{ minWeight }} kg
             </span>
           </div>
           <p class="text-sm sm:text-base font-black text-primary mt-1">
@@ -183,7 +183,7 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
           <span class="font-medium">
-            {{ t('orders.minimumPrice').replace('{amount}', formatCurrencyAmount(minimumPrice, 'AMD', true)) }}
+            {{ t('orders.minimumPrice').replace('{amount}', formatCurrencyAmount(minimumPrice, 'AMD', true)).replace('{minWeight}', String(minWeight)) }}
           </span>
         </div>
       </div>
@@ -194,6 +194,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useI18n } from '~/composables/useI18n'
+import { useSystemSettings } from '~/composables/useSystemSettings'
 import { roundCurrencyAmount, formatCurrencyAmount } from '~/utils/currency'
 
 const props = withDefaults(
@@ -228,6 +229,7 @@ const props = withDefaults(
 )
 
 const { t } = useI18n()
+const { minWeight } = useSystemSettings()
 
 const selectedCurrency = ref<'AMD' | 'RUB'>('AMD')
 

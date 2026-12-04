@@ -1,4 +1,5 @@
 import type { Receiver } from "./receiver"
+import type { Driver } from "./driver"
 
 export type OrderCurrency = 'USD' | 'EUR' | 'AED' | 'RUB' | 'AMD'
 
@@ -75,9 +76,16 @@ export interface Order {
   toOfficeId?: string
   userId?: string | null
   receiverId?: string | null
+  driverId?: string | null
+  driver?: Driver | null
   status: OrderStatus
-  price?: number
-  totalPrice?: number | null
+  price?: number | string
+  totalPrice?: number | string | null
+  totalPaid?: number | string | null
+  remainingBalance?: number | string | null
+  additionalCharge?: number | string | null
+  additionalChargeCurrency?: 'AMD' | 'RUB' | null
+  additionalChargeAMD?: number | string | null
   tariffRateAtBooking?: number | null
   rate?: number | null
   payments?: Payment[]
@@ -222,6 +230,21 @@ export interface CreatePaymentResponse {
   createdById: string
   createdAt: string
   paymentSummary: PaymentSummary
+}
+
+export interface SetAdditionalChargePayload {
+  amount: number
+  currency?: 'AMD' | 'RUB'
+}
+
+export interface SetAdditionalChargeResponse {
+  orderId: string
+  price: string
+  additionalCharge: string
+  additionalChargeCurrency: 'AMD' | 'RUB' | null
+  additionalChargeAMD: string
+  totalPrice: string
+  remainingBalance: string
 }
 
 export interface OriginOfficeSummary {

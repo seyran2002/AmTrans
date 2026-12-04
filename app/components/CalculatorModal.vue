@@ -64,6 +64,9 @@
             />
           </div>
 
+          <!-- ── Other City Notice ──────────────────────────────────────── -->
+          <OtherCityNotice @navigate="handleClose" />
+
           <!-- ── Route Tariff Status ──────────────────────────────────── -->
           <!-- Loading -->
           <div
@@ -95,7 +98,7 @@
                   </span>
                 </div>
                 <p class="text-[11px] text-slate-600 font-medium truncate mt-0.5">
-                  {{ t('calculator.minimumPrice').replace('{amount}', formatPrice(minimumPrice) + ' AMD') }}
+                  {{ t('calculator.minimumPrice').replace('{amount}', formatPrice(minimumPrice) + ' AMD').replace('{minWeight}', String(minWeight)) }}
                 </p>
               </div>
             </div>
@@ -235,7 +238,7 @@
                 </p>
               </div>
 
-              <!-- Billable Weight (Minimum 5kg Enforced) -->
+              <!-- Billable Weight (Minimum Weight Enforced) -->
               <div class="p-2.5 rounded-xl bg-primary/10 border border-primary/30">
                 <div class="flex items-center justify-between gap-1">
                   <span class="text-[11px] font-bold uppercase tracking-wider text-primary">{{ t('calculator.billableWeight') }}</span>
@@ -243,7 +246,7 @@
                     v-if="billableWeight !== null && chargeableWeight !== null && billableWeight > chargeableWeight"
                     class="text-[10px] font-bold text-amber-800 bg-amber-100 border border-amber-300 px-1.5 py-0.5 rounded whitespace-nowrap"
                   >
-                    min 5 kg
+                    min {{ minWeight }} kg
                   </span>
                 </div>
                 <p class="text-sm sm:text-base font-black text-primary mt-0.5">
@@ -252,16 +255,16 @@
               </div>
             </div>
 
-            <!-- Minimum Weight Rule Notice (when weight is under 5kg) -->
+            <!-- Minimum Weight Rule Notice (when weight is under minWeight) -->
             <div
-              v-if="chargeableWeight !== null && chargeableWeight < 5"
+              v-if="chargeableWeight !== null && chargeableWeight < minWeight"
               class="flex items-center gap-2 text-xs text-amber-900 bg-amber-50 border border-amber-300 rounded-lg px-2.5 py-1.5 font-medium"
             >
               <svg class="w-4 h-4 text-amber-700 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
               <span>
-                {{ t('calculator.minWeightApplied') }}
+                {{ t('calculator.minWeightApplied').replace('{minWeight}', String(minWeight)) }}
               </span>
             </div>
 
@@ -299,7 +302,7 @@
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
                 <span class="font-medium">
-                  {{ t('calculator.minimumPrice').replace('{amount}', formatPrice(minimumPrice) + ' AMD') }}
+                  {{ t('calculator.minimumPrice').replace('{amount}', formatPrice(minimumPrice) + ' AMD').replace('{minWeight}', String(minWeight)) }}
                 </span>
               </div>
             </div>
@@ -348,6 +351,7 @@ import { reactive, computed, watch, onMounted, onUnmounted } from 'vue'
 import BaseSelect from '~/components/ui/BaseSelect.vue'
 import BaseInput from '~/components/ui/BaseInput.vue'
 import BaseButton from '~/components/ui/BaseButton.vue'
+import OtherCityNotice from '~/components/OtherCityNotice.vue'
 
 import { useI18n } from '~/composables/useI18n'
 import { useOffices } from '~/composables/useOffices'
@@ -401,6 +405,7 @@ const resetForm = () => {
 const {
   formatPrice,
   volumetricDivisor,
+  minWeight,
   numericWeight,
   volumetricWeight,
   chargeableWeight,

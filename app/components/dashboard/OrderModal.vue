@@ -87,6 +87,9 @@
               />
             </div>
 
+            <!-- ── Other City Notice ────────────────────────────────────── -->
+            <OtherCityNotice @navigate="handleClose" />
+
             <!-- ── Route Tariff Display ─────────────────────────────────── -->
             <OrderRouteTariffDisplay
               v-if="hasSelectedRoute"
@@ -519,6 +522,7 @@ import BaseSelect from '~/components/ui/BaseSelect.vue'
 import BaseButton from '~/components/ui/BaseButton.vue'
 import BaseTextarea from '~/components/ui/BaseTextarea.vue'
 import AlertBanner from '~/components/ui/AlertBanner.vue'
+import OtherCityNotice from '~/components/OtherCityNotice.vue'
 import ProductConditionSwitch from '~/components/ui/ProductConditionSwitch.vue'
 import OrderRecipientSelect from '~/components/dashboard/order/OrderRecipientSelect.vue'
 import OrderRouteTariffDisplay from '~/components/dashboard/order/OrderRouteTariffDisplay.vue'

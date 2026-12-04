@@ -16,19 +16,19 @@
         </div>
 
         <h3 class="text-xl font-bold text-slate-900 mb-2">
-          {{ t('receivers.confirmDeleteTitle') }}
+          {{ title || t('receivers.confirmDeleteTitle') }}
         </h3>
 
         <p class="text-sm text-slate-600 mb-4 leading-relaxed">
-          {{ t('receivers.confirmDeleteMessage') }}
+          {{ message || t('receivers.confirmDeleteMessage') }}
         </p>
 
-        <div v-if="receiver" class="p-3.5 bg-slate-50 rounded-2xl border border-slate-200/80 mb-6 text-left text-xs space-y-1 text-slate-700">
+        <div v-if="receiver || itemTitle" class="p-3.5 bg-slate-50 rounded-2xl border border-slate-200/80 mb-6 text-left text-xs space-y-1 text-slate-700">
           <div class="font-bold text-slate-900 text-sm">
-            {{ receiver.firstName }} {{ receiver.lastName }}
+            {{ itemTitle || `${receiver?.firstName || ''} ${receiver?.lastName || ''}`.trim() }}
           </div>
-          <div class="text-slate-500">
-            {{ receiver.documentNumber }} ({{ receiver.phoneNumber }})
+          <div v-if="itemSubtitle || receiver" class="text-slate-500">
+            {{ itemSubtitle || `${receiver?.documentNumber || ''} (${receiver?.phoneNumber || ''})` }}
           </div>
         </div>
 
@@ -47,7 +47,7 @@
             :disabled="isDeleting"
             @click="handleClose"
           >
-            {{ t('receivers.cancel') }}
+            {{ cancelText || t('receivers.cancel') }}
           </BaseButton>
 
           <BaseButton
@@ -59,7 +59,7 @@
             :disabled="isDeleting"
             @click="handleConfirm"
           >
-            {{ isDeleting ? t('receivers.deleting') : t('receivers.delete') }}
+            {{ isDeleting ? (deletingText || t('receivers.deleting')) : (confirmText || t('receivers.delete')) }}
           </BaseButton>
         </div>
       </div>
@@ -76,6 +76,13 @@ import type { Receiver } from '~/types/receiver'
 const props = defineProps<{
   isOpen: boolean
   receiver?: Receiver | null
+  title?: string
+  message?: string
+  itemTitle?: string
+  itemSubtitle?: string
+  cancelText?: string
+  confirmText?: string
+  deletingText?: string
   isDeleting?: boolean
   error?: string | null
 }>()

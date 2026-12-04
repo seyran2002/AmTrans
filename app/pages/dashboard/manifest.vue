@@ -3,7 +3,7 @@ import { ref, computed, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from '~/composables/useI18n'
 import { useManifestApi } from '~/composables/useManifestApi'
-import type { ManifestOfficeInfo, ManifestResponse, ManifestWaybill } from '~/types/manifest'
+import type { ManifestCountryInfo, ManifestResponse, ManifestWaybill } from '~/types/manifest'
 import ManifestSheetTable from '~/components/ManifestSheetTable.vue'
 import BaseSelect, { type SelectOption } from '~/components/ui/BaseSelect.vue'
 import BaseInput from '~/components/ui/BaseInput.vue'
@@ -18,7 +18,7 @@ definePageMeta({
 const route = useRoute()
 const router = useRouter()
 const { t, currentLanguage } = useI18n()
-const { getOffices, getManifest } = useManifestApi()
+const { getCountries, getManifest } = useManifestApi()
 
 // ── Filter Persistence & State ─────────────────────────────────────────────
 const STORAGE_KEY = 'amtrans_manifest_filters'
@@ -42,12 +42,12 @@ const getInitialFilter = (key: 'from' | 'to' | 'q'): string => {
   return ''
 }
 
-const offices = ref<ManifestOfficeInfo[]>([])
-const isOfficesLoading = ref<boolean>(false)
-const officesError = ref<string | null>(null)
+const countries = ref<ManifestCountryInfo[]>([])
+const isCountriesLoading = ref<boolean>(false)
+const countriesError = ref<string | null>(null)
 
-const fromOfficeId = ref<string>(getInitialFilter('from'))
-const toOfficeId = ref<string>(getInitialFilter('to'))
+const fromCountryId = ref<string>(getInitialFilter('from'))
+const toCountryId = ref<string>(getInitialFilter('to'))
 
 const manifest = ref<ManifestResponse | null>(null)
 const isLoading = ref<boolean>(false)
@@ -61,8 +61,8 @@ const saveFilters = () => {
       sessionStorage.setItem(
         STORAGE_KEY,
         JSON.stringify({
-          from: fromOfficeId.value,
-          to: toOfficeId.value,
+          from: fromCountryId.value,
+          to: toCountryId.value,
           q: searchQuery.value
         })
       )
@@ -72,8 +72,8 @@ const saveFilters = () => {
 
 const syncQueryToUrl = () => {
   const query: Record<string, string> = {}
-  if (fromOfficeId.value) query.from = fromOfficeId.value
-  if (toOfficeId.value) query.to = toOfficeId.value
+  if (fromCountryId.value) query.from = fromCountryId.value
+  if (toCountryId.value) query.to = toCountryId.value
   if (searchQuery.value.trim()) query.q = searchQuery.value.trim()
 
   const current = route.query
@@ -86,71 +86,66 @@ const syncQueryToUrl = () => {
   }
 }
 
-// ── Office Dropdown Options ────────────────────────────────────────────────
-const getOfficeLabel = (office: ManifestOfficeInfo): string => {
+// ── Country Dropdown Options ───────────────────────────────────────────────
+const getCountryLabel = (country: ManifestCountryInfo): string => {
   const lang = currentLanguage.value || 'hy'
   const countryName = lang === 'ru'
-    ? office.country?.ruName
+    ? country.ruName || country.enName || country.hyName
     : lang === 'en'
-    ? office.country?.enName
-    : office.country?.hyName
+    ? country.enName || country.hyName || country.ruName
+    : country.hyName || country.enName || country.ruName
 
-  const parts: string[] = []
-  if (countryName) parts.push(countryName)
-  if (office.city) parts.push(office.city)
-  if (office.fullAddress) parts.push(`(${office.fullAddress})`)
-
-  return parts.join(' - ') || office.id
+  return countryName || country.id
 }
 
 const originOptions = computed<SelectOption[]>(() => {
-  return offices.value.map(o => ({
-    value: o.id,
-    label: getOfficeLabel(o)
+  return countries.value.map(c => ({
+    value: c.id,
+    label: getCountryLabel(c)
   }))
 })
 
 const destinationOptions = computed<SelectOption[]>(() => {
-  return offices.value.map(o => ({
-    value: o.id,
-    label: getOfficeLabel(o)
+  return countries.value.map(c => ({
+    value: c.id,
+    label: getCountryLabel(c)
   }))
 })
 
-// ── Swap Offices ───────────────────────────────────────────────────────────
-const swapOffices = () => {
-  const temp = fromOfficeId.value
-  fromOfficeId.value = toOfficeId.value
-  toOfficeId.value = temp
+// ── Swap Countries ─────────────────────────────────────────────────────────
+const swapCountries = () => {
+  const temp = fromCountryId.value
+  fromCountryId.value = toCountryId.value
+  toCountryId.value = temp
 }
 
-// ── Fetch Offices ──────────────────────────────────────────────────────────
-const fetchOffices = async () => {
-  isOfficesLoading.value = true
-  officesError.value = null
+// ── Fetch Countries ────────────────────────────────────────────────────────
+const fetchCountries = async () => {
+  isCountriesLoading.value = true
+  countriesError.value = null
   try {
-    const list = await getOffices()
-    offices.value = list || []
+    const list = await getCountries()
+    countries.value = list || []
 
     // If initial/restored route selections exist, sync query and fetch manifest
-    if (fromOfficeId.value && toOfficeId.value && fromOfficeId.value !== toOfficeId.value) {
+    if (fromCountryId.value && toCountryId.value && fromCountryId.value !== toCountryId.value) {
       syncQueryToUrl()
       if (!manifest.value && !isLoading.value) {
         await fetchManifest()
       }
     }
   } catch (err: any) {
-    officesError.value = err?.data?.message || err?.message || t('manifest.errorLoadingOffices')
+    countriesError.value = err?.data?.message || err?.message || t('manifest.errorLoadingCountries')
   } finally {
-    isOfficesLoading.value = false
+    isCountriesLoading.value = false
   }
 }
 
 // ── Fetch Manifest ─────────────────────────────────────────────────────────
 const fetchManifest = async () => {
-  if (!fromOfficeId.value || !toOfficeId.value) return
-  if (fromOfficeId.value === toOfficeId.value) {
-    errorMessage.value = t('manifest.sameOfficeError')
+  if (!fromCountryId.value || !toCountryId.value) return
+  if (fromCountryId.value === toCountryId.value) {
+    errorMessage.value = t('manifest.sameCountryError')
     manifest.value = null
     return
   }
@@ -159,7 +154,7 @@ const fetchManifest = async () => {
   errorMessage.value = null
 
   try {
-    const res = await getManifest(fromOfficeId.value, toOfficeId.value)
+    const res = await getManifest(fromCountryId.value, toCountryId.value)
     manifest.value = res
   } catch (err: any) {
     manifest.value = null
@@ -181,7 +176,7 @@ const fetchManifest = async () => {
 }
 
 // Watch route selector changes to auto-fetch & sync
-watch([fromOfficeId, toOfficeId], ([newFrom, newTo]) => {
+watch([fromCountryId, toCountryId], ([newFrom, newTo]) => {
   saveFilters()
   syncQueryToUrl()
   if (newFrom && newTo && newFrom !== newTo) {
@@ -206,8 +201,8 @@ watch(
     const qTo = typeof newQuery.to === 'string' ? newQuery.to : ''
     const qSearch = typeof newQuery.q === 'string' ? newQuery.q : ''
 
-    if (qFrom && qFrom !== fromOfficeId.value) fromOfficeId.value = qFrom
-    if (qTo && qTo !== toOfficeId.value) toOfficeId.value = qTo
+    if (qFrom && qFrom !== fromCountryId.value) fromCountryId.value = qFrom
+    if (qTo && qTo !== toCountryId.value) toCountryId.value = qTo
     if (qSearch !== searchQuery.value) searchQuery.value = qSearch
   }
 )
@@ -245,9 +240,10 @@ const formatSummaryDecimal = (val: number | null | undefined): string => {
   return Number(val).toFixed(1).replace('.', ',')
 }
 
-// ── Manifest Table Ref & Image Download ────────────────────────────────────
+// ── Manifest Table Ref & Export Handlers ───────────────────────────────────
 const manifestTableRef = ref<InstanceType<typeof ManifestSheetTable> | null>(null)
 const isDownloadingImage = ref<boolean>(false)
+const isExportingExcel = ref<boolean>(false)
 
 const handleDownloadImage = async () => {
   if (!manifestTableRef.value || isDownloadingImage.value) return
@@ -261,8 +257,20 @@ const handleDownloadImage = async () => {
   }
 }
 
+const handleExportExcel = async () => {
+  if (!manifestTableRef.value || isExportingExcel.value) return
+  isExportingExcel.value = true
+  try {
+    await manifestTableRef.value.downloadTableAsExcel()
+  } catch (err) {
+    console.error('Failed to export manifest to Excel:', err)
+  } finally {
+    isExportingExcel.value = false
+  }
+}
+
 onMounted(() => {
-  fetchOffices()
+  fetchCountries()
 })
 </script>
 
@@ -283,62 +291,28 @@ onMounted(() => {
           {{ t('manifest.subtitle') }}
         </p>
       </div>
-
-      <!-- Action Button: Download as Image -->
-      <div v-if="manifest && filteredWaybills.length > 0" class="flex items-center gap-3">
-        <button
-          type="button"
-          @click="handleDownloadImage"
-          :disabled="isDownloadingImage"
-          class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-50 border border-slate-300 hover:border-primary/50 text-slate-700 hover:text-primary font-bold text-xs sm:text-sm rounded-xl shadow-xs transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-primary/20"
-          :title="t('manifest.downloadImage')"
-        >
-          <svg
-            v-if="isDownloadingImage"
-            class="animate-spin w-4 h-4 text-primary"
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-          >
-            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-          </svg>
-          <svg
-            v-else
-            xmlns="http://www.w3.org/2000/svg"
-            class="w-4 h-4 text-slate-500"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            stroke-width="2"
-          >
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-          </svg>
-          <span>{{ isDownloadingImage ? t('manifest.downloadingImage') : t('manifest.downloadImage') }}</span>
-        </button>
-      </div>
     </div>
 
-    <!-- Offices Loading or Error Alerts -->
+    <!-- Countries Loading or Error Alerts -->
     <AlertBanner
-      v-if="officesError"
+      v-if="countriesError"
       type="error"
-      :message="officesError"
-      @retry="fetchOffices"
+      :message="countriesError"
+      @retry="fetchCountries"
     />
 
     <!-- Route Selector & Actions Card -->
     <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-6 shadow-xs space-y-4">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
-        <!-- Origin Office -->
+        <!-- Origin Country -->
         <div class="lg:col-span-5">
           <BaseSelect
-            id="fromOfficeId"
-            v-model="fromOfficeId"
-            :label="t('manifest.filters.originOffice')"
+            id="fromCountryId"
+            v-model="fromCountryId"
+            :label="t('manifest.filters.originCountry')"
             :placeholder="t('manifest.filters.selectOrigin')"
             :options="originOptions"
-            :disabled="isOfficesLoading || isLoading"
+            :disabled="isCountriesLoading || isLoading"
             required
           />
         </div>
@@ -347,8 +321,8 @@ onMounted(() => {
         <div class="lg:col-span-1 flex items-center justify-center pb-1">
           <button
             type="button"
-            @click="swapOffices"
-            :disabled="!fromOfficeId && !toOfficeId"
+            @click="swapCountries"
+            :disabled="!fromCountryId && !toCountryId"
             class="p-2.5 rounded-xl border border-slate-200 text-slate-600 hover:text-primary hover:border-primary/40 hover:bg-slate-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             :title="t('manifest.swapRoute')"
           >
@@ -358,15 +332,15 @@ onMounted(() => {
           </button>
         </div>
 
-        <!-- Destination Office -->
+        <!-- Destination Country -->
         <div class="lg:col-span-4">
           <BaseSelect
-            id="toOfficeId"
-            v-model="toOfficeId"
-            :label="t('manifest.filters.destinationOffice')"
+            id="toCountryId"
+            v-model="toCountryId"
+            :label="t('manifest.filters.destinationCountry')"
             :placeholder="t('manifest.filters.selectDestination')"
             :options="destinationOptions"
-            :disabled="isOfficesLoading || isLoading"
+            :disabled="isCountriesLoading || isLoading"
             required
           />
         </div>
@@ -376,7 +350,7 @@ onMounted(() => {
           <button
             type="button"
             @click="fetchManifest"
-            :disabled="!fromOfficeId || !toOfficeId || isLoading"
+            :disabled="!fromCountryId || !toCountryId || isLoading"
             class="w-full flex items-center justify-center gap-2 px-4 py-3.5 bg-primary text-white font-bold text-sm rounded-2xl shadow-xs hover:bg-primary/95 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/40"
           >
             <svg
@@ -424,10 +398,42 @@ onMounted(() => {
           </BaseInput>
         </div>
 
-        <div class="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
+        <div class="flex flex-wrap items-center gap-2.5 w-full sm:w-auto justify-between sm:justify-end">
           <div v-if="searchQuery.trim()" class="text-xs text-slate-500 font-medium">
             {{ t('manifest.matchingResults') }}: <span class="font-bold text-slate-800">{{ filteredWaybills.length }}</span> / {{ manifest.waybills?.length || 0 }}
           </div>
+
+          <button
+            v-if="filteredWaybills.length > 0"
+            type="button"
+            @click="handleExportExcel"
+            :disabled="isExportingExcel"
+            class="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-emerald-400"
+            :title="t('manifest.exportExcel')"
+          >
+            <svg
+              v-if="isExportingExcel"
+              class="animate-spin w-4 h-4 text-white"
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+            >
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+            </svg>
+            <svg
+              v-else
+              xmlns="http://www.w3.org/2000/svg"
+              class="w-4 h-4"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <span>{{ isExportingExcel ? t('manifest.exportingExcel') : t('manifest.exportExcel') }}</span>
+          </button>
 
           <button
             v-if="filteredWaybills.length > 0"
@@ -525,7 +531,7 @@ onMounted(() => {
 
     <!-- 2. No route selected prompt -->
     <div
-      v-else-if="!fromOfficeId || !toOfficeId"
+      v-else-if="!fromCountryId || !toCountryId"
       class="bg-white rounded-2xl border border-slate-200/80 p-8 shadow-xs"
     >
       <EmptyState

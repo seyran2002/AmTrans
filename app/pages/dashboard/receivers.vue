@@ -124,7 +124,7 @@ onMounted(() => {
 <template>
   <div class="max-w-7xl mx-auto space-y-4 sm:space-y-6 [&>.popup]:!mt-0">
     <!-- Header Section -->
-    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 sm:gap-4">
+    <div class="flex flex-col !mt-0 sm:flex-row items-start justify-between gap-2.5 sm:gap-4">
       <div>
         <h1 class="text-xl sm:text-2xl font-extrabold text-primary tracking-tight leading-tight">
           {{ t('receivers.title') }}

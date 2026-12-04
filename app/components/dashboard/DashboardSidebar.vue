@@ -25,7 +25,7 @@ interface NavItem {
   key: string
   labelKey: string
   to: string
-  icon: 'orders' | 'addresses' | 'receivers' | 'office' | 'users' | 'profile' | 'settings' | 'support' | 'cash-desk' | 'manifest'
+  icon: 'orders' | 'addresses' | 'receivers' | 'office' | 'drivers' | 'users' | 'profile' | 'settings' | 'support' | 'cash-desk' | 'manifest'
   roles?: string[]
 }
 
@@ -34,9 +34,10 @@ const ALL_NAV_ITEMS: NavItem[] = [
   { key: 'manage-orders', labelKey: 'dashboardNav.manageOrders', to: '/dashboard/manage-orders', icon: 'orders', roles: ['ADMIN', 'OPERATOR'] },
   { key: 'addresses', labelKey: 'dashboardNav.addresses', to: '/dashboard/addresses', icon: 'addresses', roles: ['CUSTOMER'] },
   { key: 'receivers', labelKey: 'dashboardNav.receivers', to: '/dashboard/receivers', icon: 'receivers', roles: ['CUSTOMER'] },
-  { key: 'cash-desk', labelKey: 'dashboardNav.cashDesk', to: '/dashboard/cash-desk', icon: 'cash-desk', roles: ['ADMIN'] },
+  { key: 'cash-desk', labelKey: 'dashboardNav.cashDesk', to: '/dashboard/cash-desk', icon: 'cash-desk', roles: ['ADMIN', 'OPERATOR'] },
   { key: 'manifest', labelKey: 'dashboardNav.manifest', to: '/dashboard/manifest', icon: 'manifest', roles: ['ADMIN'] },
   { key: 'office', labelKey: 'dashboardNav.office', to: '/dashboard/office', icon: 'office', roles: ['ADMIN', 'OPERATOR'] },
+  { key: 'drivers', labelKey: 'dashboardNav.drivers', to: '/dashboard/drivers', icon: 'drivers', roles: ['ADMIN', 'OPERATOR'] },
   { key: 'users', labelKey: 'dashboardNav.users', to: '/dashboard/users', icon: 'users', roles: ['ADMIN', 'OPERATOR'] },
   { key: 'support-chat', labelKey: 'dashboardNav.supportChat', to: '/dashboard/support-chat', icon: 'support', roles: ['ADMIN', 'OPERATOR'] },
   { key: 'system-settings', labelKey: 'dashboardNav.systemSettings', to: '/dashboard/system-settings', icon: 'settings', roles: ['ADMIN'] },
@@ -98,7 +99,7 @@ const isExpanded = computed(() => isHovered.value || isFocused.value || props.is
     <!-- Unified Floating Sidebar (Mobile drawer & Desktop hover-expand) -->
     <aside
       :class="[
-        'fixed top-20 sm:top-[115px] left-0 h-screen z-40',
+        'fixed top-16 min-[420px]:top-[70px] sm:top-20 lg:top-24 left-0 h-screen z-40',
         'flex flex-col items-start pl-4 sm:pl-6',
         'transition-transform duration-300 ease-in-out select-none',
         isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
@@ -113,36 +114,18 @@ const isExpanded = computed(() => isHovered.value || isFocused.value || props.is
       <nav
         :class="[
           'bg-white/95 backdrop-blur-md border border-slate-200/80 rounded-2xl transition-all duration-300 ease-in-out flex flex-col overflow-hidden shadow-xl hover:shadow-2xl',
-          isExpanded ? 'w-64 p-3 gap-1' : 'w-20 p-2 gap-1'
+          isExpanded ? 'w-64 p-2 gap-1' : 'w-20 p-2 gap-1'
         ]"
       >
         <!-- Sidebar Header / Brand Logo Swap -->
-        <div class="border-b border-slate-100 pb-3 mb-1 shrink-0 px-3 pt-2">
-          <NuxtLink :to="localePath('/')" @click="handleNavItemClick" class="flex items-center h-8 w-full relative focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-xl">
-            <!-- Collapsed Logo (logo-small.png) -->
-            <img
-              src="/logo.webp"
-              alt="AmTrans Brand Icon"
-              class="h-8 w-auto object-contain absolute left-1 sm:left-1.5 top-1/2 -translate-y-1/2 transition-opacity duration-200"
-              :class="isExpanded ? 'opacity-0 pointer-events-none' : 'opacity-100'"
-            />
-
-            <!-- Expanded Logo (logo.webp) -->
-            <img
-              src="/logo.webp"
-              alt="AmTrans Logo"
-              class="h-12 w-auto object-contain absolute left-1 sm:left-1.5 top-1/2 -translate-y-1/2 transition-opacity duration-200"
-              :class="isExpanded ? 'opacity-100' : 'opacity-0 pointer-events-none'"
-            />
-          </NuxtLink>
-        </div>
+        
 
         <!-- User Information Card -->
         <div
           v-if="user"
           :class="[
-            'rounded-xl bg-slate-50 border border-slate-100 flex items-center transition-all duration-300 overflow-hidden shrink-0 my-1',
-            isExpanded ? 'px-3 py-2.5 gap-3' : 'p-2 justify-center'
+            'rounded-xl bg-slate-50 border border-slate-100 flex items-center transition-all duration-300 overflow-hidden shrink-0 mb-1',
+            isExpanded ? 'px-3 p-2 gap-3' : 'p-2 justify-center'
           ]"
           :title="!isExpanded ? user.email : undefined"
         >
@@ -159,7 +142,7 @@ const isExpanded = computed(() => isHovered.value || isFocused.value || props.is
         </div>
 
         <!-- Navigation Links -->
-        <div class="flex-1 space-y-1 overflow-y-auto overflow-x-hidden py-1">
+        <div class="flex-1 space-y-0.5 overflow-y-auto overflow-x-hidden">
           <NuxtLink
             v-for="item in NAV_ITEMS"
             :key="item.key"
@@ -168,7 +151,7 @@ const isExpanded = computed(() => isHovered.value || isFocused.value || props.is
             :title="!isExpanded ? t(item.labelKey) : undefined"
             :class="[
               'flex items-center rounded-xl text-xs xl:text-sm font-semibold transition-all duration-200 outline-none select-none group/item focus-visible:ring-2 focus-visible:ring-primary/40',
-              isExpanded ? 'px-3 py-2.5 justify-start gap-3' : 'py-2.5 justify-center gap-0',
+              isExpanded ? 'px-3 py-2 justify-start gap-3' : 'py-2 justify-center gap-0',
               isActive(item.to)
                 ? 'bg-primary/10 text-primary font-bold shadow-xs border-l-4 border-primary'
                 : 'text-slate-600 hover:text-primary hover:bg-slate-50'
@@ -209,6 +192,14 @@ const isExpanded = computed(() => isHovered.value || isFocused.value || props.is
               <path d="M8 14h.01"/><path d="M16 14h.01"/>
             </svg>
 
+            <svg v-else-if="item.icon === 'drivers'" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0 transition-transform duration-200 group-hover/item:scale-110" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/>
+              <path d="M15 18H9"/>
+              <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/>
+              <circle cx="17" cy="18" r="2"/>
+              <circle cx="7" cy="18" r="2"/>
+            </svg>
+
             <svg v-else-if="item.icon === 'users'" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0 transition-transform duration-200 group-hover/item:scale-110" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
               <circle cx="9" cy="7" r="4"/>
@@ -243,14 +234,14 @@ const isExpanded = computed(() => isHovered.value || isFocused.value || props.is
         </div>
 
         <!-- Sidebar Footer / Exit Action -->
-        <div class="pt-2 border-t border-slate-100 shrink-0">
+        <div class="border-t border-slate-100 shrink-0">
           <button
             type="button"
             @click="handleExit"
             :title="!isExpanded ? t('dashboardNav.exit') : undefined"
             :class="[
               'w-full flex items-center rounded-xl text-xs xl:text-sm font-bold text-slate-600 hover:text-[#8A1115] hover:bg-[#8A1115]/10 border border-transparent hover:border-[#8A1115]/20 transition-all duration-200 outline-none select-none group/exit focus-visible:ring-2 focus-visible:ring-[#8A1115]/40 cursor-pointer',
-              isExpanded ? 'px-3 py-2.5 justify-start gap-3' : 'py-2.5 justify-center gap-0'
+              isExpanded ? 'px-3 py-2 justify-start gap-3' : 'py-2 justify-center gap-0'
             ]"
             aria-label="Exit dashboard"
           >

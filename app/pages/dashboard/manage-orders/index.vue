@@ -1,8 +1,41 @@
 <template>
   <div class="max-w-7xl mx-auto space-y-4 sm:space-y-6 [&>.popup]:!mt-0">
 
+    <!-- ── Fixed Top Trash Action (ADMIN only, always visible while scrolling) ── -->
+    <div
+      class="fixed top-16 sm:top-20 right-4 sm:right-8 z-30"
+    >
+      <button
+        type="button"
+        :disabled="selectedOrderIds.length === 0 || isBulkDeleting"
+        @click="openDeleteConfirmModal"
+        :title="t('manageOrders.bulkDelete.deleteSelected')"
+        :aria-label="t('manageOrders.bulkDelete.deleteSelected')"
+        class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-2xl shadow-lg border font-bold text-xs sm:text-sm transition-all duration-200 cursor-pointer disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-tertiary/30"
+        :class="
+          selectedOrderIds.length > 0
+            ? 'bg-tertiary text-white border-tertiary hover:bg-tertiary/90 shadow-tertiary/25'
+            : 'bg-white/95 backdrop-blur-md text-slate-400 border-slate-200/90 opacity-85'
+        "
+      >
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+        </svg>
+        <span
+          class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full text-[11px] font-extrabold"
+          :class="
+            selectedOrderIds.length > 0
+              ? 'bg-white text-tertiary'
+              : 'bg-slate-100 text-slate-500'
+          "
+        >
+          {{ selectedOrderIds.length }}
+        </span>
+      </button>
+    </div>
+
     <!-- ── Page Header ──────────────────────────────────────────────────── -->
-    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 sm:gap-4">
+    <div class="flex flex-col !mt-0 sm:flex-row items-start justify-between gap-2.5 sm:gap-4">
       <div>
         <h1 class="text-xl sm:text-2xl font-extrabold text-primary tracking-tight leading-tight">
           {{ t('manageOrders.title') }}
@@ -72,7 +105,8 @@
       </div>
     </div>
 
-    <!-- ── Error Banner ─────────────────────────────────────────────────── -->
+    <!-- ── Notifications & Error Banner ─────────────────────────────────── -->
+    <SuccessBanner v-if="bulkDeleteSuccess" :title="bulkDeleteSuccess" />
     <AlertBanner v-if="error" :message="error" />
 
     <!-- ── No Office Assigned Warning ────────────────────────────────────── -->
@@ -219,6 +253,9 @@
             v-for="order in pendingEstimateOrders"
             :key="order.id"
             :order="order"
+            selectable
+            :selected="selectedOrderIds.includes(order.id)"
+            @toggle-select="toggleOrderSelection"
           />
         </div>
       </div>
@@ -239,6 +276,9 @@
             v-for="order in standardOrders"
             :key="order.id"
             :order="order"
+            selectable
+            :selected="selectedOrderIds.includes(order.id)"
+            @toggle-select="toggleOrderSelection"
           />
         </div>
       </div>
@@ -252,6 +292,16 @@
       @success="handleOrderCreated"
     />
 
+    <!-- ── Bulk Delete Confirmation Modal (ADMIN only) ───────────────────── -->
+    <BulkDeleteOrdersModal
+      :is-open="isDeleteConfirmOpen"
+      :selected-count="selectedOrderIds.length"
+      :is-deleting="isBulkDeleting"
+      :error="bulkDeleteError"
+      @close="closeDeleteConfirmModal"
+      @confirm="handleConfirmBulkDelete"
+    />
+
   </div>
 </template>
 
@@ -261,13 +311,16 @@ import { useAuth } from '~/composables/useAuth'
 import { useI18n } from '~/composables/useI18n'
 import { useOffices } from '~/composables/useOffices'
 import { useManageOrders } from '~/composables/useManageOrders'
+import { ordersService } from '~/services/orders.service'
 import BaseButton from '~/components/ui/BaseButton.vue'
 import BaseSelect, { type SelectOption } from '~/components/ui/BaseSelect.vue'
 import AlertBanner from '~/components/ui/AlertBanner.vue'
+import SuccessBanner from '~/components/ui/SuccessBanner.vue'
 import ManageOrderFilters from '~/components/dashboard/ManageOrderFilters.vue'
 import ManageOrderCard from '~/components/dashboard/ManageOrderCard.vue'
 import OperatorOrderModal from '~/components/dashboard/OperatorOrderModal.vue'
 import OriginOfficeSummaryCard from '~/components/dashboard/manage-orders/OriginOfficeSummaryCard.vue'
+import BulkDeleteOrdersModal from '~/components/dashboard/manage-orders/BulkDeleteOrdersModal.vue'
 import type { Office } from '~/types/office'
 
 definePageMeta({
@@ -291,6 +344,67 @@ const {
 
 const isCreateModalOpen = ref(false)
 const summaryCardRef = ref<InstanceType<typeof OriginOfficeSummaryCard> | null>(null)
+
+// ── Bulk Order Deletion (ADMIN only) ───────────────────────────────────────
+const selectedOrderIds = ref<string[]>([])
+const isDeleteConfirmOpen = ref(false)
+const isBulkDeleting = ref(false)
+const bulkDeleteError = ref<string | null>(null)
+const bulkDeleteSuccess = ref<string | null>(null)
+
+const toggleOrderSelection = (orderId: string) => {
+  const index = selectedOrderIds.value.indexOf(orderId)
+  if (index === -1) {
+    selectedOrderIds.value.push(orderId)
+  } else {
+    selectedOrderIds.value.splice(index, 1)
+  }
+}
+
+const openDeleteConfirmModal = () => {
+  if (selectedOrderIds.value.length === 0) return
+  bulkDeleteError.value = null
+  isDeleteConfirmOpen.value = true
+}
+
+const closeDeleteConfirmModal = () => {
+  if (isBulkDeleting.value) return
+  isDeleteConfirmOpen.value = false
+  bulkDeleteError.value = null
+}
+
+const handleConfirmBulkDelete = async () => {
+  if (selectedOrderIds.value.length === 0 || isBulkDeleting.value) return
+
+  isBulkDeleting.value = true
+  bulkDeleteError.value = null
+  bulkDeleteSuccess.value = null
+
+  const idsToDelete = [...selectedOrderIds.value]
+
+  try {
+    const res = await ordersService.bulkDeleteOrders(idsToDelete)
+    const deletedSet = new Set(idsToDelete)
+    orders.value = orders.value.filter(o => !deletedSet.has(o.id))
+    selectedOrderIds.value = []
+    isDeleteConfirmOpen.value = false
+
+    const count = res?.deletedCount ?? idsToDelete.length
+    bulkDeleteSuccess.value = t('manageOrders.bulkDelete.deleteSuccess').replace('{count}', String(count))
+    setTimeout(() => {
+      bulkDeleteSuccess.value = null
+    }, 4000)
+
+    await summaryCardRef.value?.refresh()
+  } catch (err: any) {
+    const serverMsg = err?.data?.message || err?.response?._data?.message || err?.message
+    bulkDeleteError.value = Array.isArray(serverMsg)
+      ? serverMsg.join(', ')
+      : (typeof serverMsg === 'string' && serverMsg ? serverMsg : t('manageOrders.bulkDelete.deleteError'))
+  } finally {
+    isBulkDeleting.value = false
+  }
+}
 
 const handleOrderCreated = async () => {
   isCreateModalOpen.value = false
@@ -345,12 +459,14 @@ const officeSelectOptions = computed<SelectOption[]>(() => {
 
 const handleOfficeChange = async (newOfficeId: string) => {
   if (!newOfficeId || newOfficeId === activeOfficeId.value) return
+  selectedOrderIds.value = []
   activeOfficeId.value = newOfficeId
   await fetchOrdersByOffice(newOfficeId)
 }
 
 const handleRefresh = async () => {
   if (activeOfficeId.value) {
+    selectedOrderIds.value = []
     await Promise.all([
       fetchOrdersByOffice(activeOfficeId.value),
       summaryCardRef.value?.refresh()

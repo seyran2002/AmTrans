@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 sm:gap-4">
+  <div class="flex flex-col mt-0 sm:flex-row items-start justify-between gap-2.5 sm:gap-4">
     <div>
       <h1 class="text-xl sm:text-2xl font-extrabold text-primary tracking-tight">
         {{ t('office.pageTitle') }}

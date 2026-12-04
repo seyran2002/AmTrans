@@ -10,6 +10,7 @@
           @update:model-value="filters.userCode = $event"
           :label="t('manageOrders.filterCode')"
           :placeholder="t('manageOrders.filterCodePlaceholder')"
+          :show-optional-text="false"
         >
           <template #icon>
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -38,6 +39,7 @@
           @update:model-value="filters.documentNumber = $event"
           :label="t('manageOrders.filterDocNumber')"
           :placeholder="t('manageOrders.filterDocNumberPlaceholder')"
+          :show-optional-text="false"
         >
           <template #icon>
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -55,6 +57,7 @@
           @update:model-value="filters.trackingNumber = $event"
           :label="t('manageOrders.filterTracking')"
           :placeholder="t('manageOrders.filterTrackingPlaceholder')"
+          :show-optional-text="false"
         >
           <template #icon>
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -72,6 +75,7 @@
           @update:model-value="filters.searchQuery = $event"
           :label="t('manageOrders.search')"
           :placeholder="t('manageOrders.searchPlaceholder')"
+          :show-optional-text="false"
         >
           <template #icon>
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
