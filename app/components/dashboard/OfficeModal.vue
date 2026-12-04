@@ -45,7 +45,7 @@
         <!-- Form (Wraps Scrollable Body + Fixed Footer) -->
         <form @submit.prevent="handleSubmit" class="flex flex-col flex-1 min-h-0 overflow-hidden">
           <!-- Scrollable Body Area -->
-          <div class="px-4 sm:px-6 py-3.5 sm:py-4 space-y-3 sm:space-y-3.5 flex-1 overflow-y-auto overscroll-contain">
+          <div class="px-4 sm:px-6 py-3.5 sm:py-4 space-y-2 sm:space-y-2.5 flex-1 overflow-y-auto overscroll-contain">
             <!-- Alert Banner for Top Level Error -->
             <div v-if="error" class="animate-fade-in">
               <AlertBanner :message="error" />
@@ -69,7 +69,7 @@
             />
 
             <!-- Province / State & City (2 columns on sm) -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2">
               <BaseInput
                 id="office-province"
                 v-model="form.province"
@@ -261,6 +261,17 @@ const errors = reactive<{
   phone: ''
 })
 
+const clearErrorWhenValid = (field: keyof typeof errors, isValid: boolean) => {
+  if (isValid) errors[field] = ''
+}
+
+watch(() => form.countryId, countryId => clearErrorWhenValid('countryId', Boolean(countryId)))
+watch(() => form.province, province => clearErrorWhenValid('province', Boolean(province.trim())))
+watch(() => form.city, city => clearErrorWhenValid('city', Boolean(city.trim())))
+watch(() => form.postalCode, () => clearErrorWhenValid('postalCode', true))
+watch(() => form.fullAddress, fullAddress => clearErrorWhenValid('fullAddress', Boolean(fullAddress.trim())))
+watch(() => form.phone, phone => clearErrorWhenValid('phone', phone.trim().length >= 5))
+
 const resetForm = () => {
   if (props.office) {
     form.countryId = props.office.countryId || ''
@@ -434,6 +445,37 @@ const handleClose = () => {
 </script>
 
 <style scoped>
+:deep(.space-y-1\.5:has(> label)),
+:deep(.space-y-1:has(> label)) {
+  position: relative;
+  padding-bottom: 2.125rem;
+}
+
+:deep(.space-y-1\.5:has(> label) > p),
+:deep(.space-y-1:has(> label) > p) {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  margin-top: 0;
+  min-height: 1.875rem;
+  box-sizing: border-box;
+  align-items: flex-start;
+  padding-top: 0.25rem;
+}
+
+@media (max-width: 639px) {
+  :deep(.space-y-1\.5:has(> label)),
+  :deep(.space-y-1:has(> label)) {
+    padding-bottom: 1.875rem;
+  }
+
+  :deep(.space-y-1\.5:has(> label) > p),
+  :deep(.space-y-1:has(> label) > p) {
+    min-height: 1.625rem;
+  }
+}
+
 .fade-modal-enter-active,
 .fade-modal-leave-active {
   transition: opacity 0.25s ease;

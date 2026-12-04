@@ -142,8 +142,8 @@
               </div>
 
               <!-- General packages error if any -->
-              <p v-if="errors.packages" class="text-xs text-red-600 font-medium">
-                {{ errors.packages }}
+              <p class="min-h-10 text-xs text-red-600 font-medium">
+                {{ errors.packages || '\u00a0' }}
               </p>
 
               <!-- Package Rows List -->
@@ -294,8 +294,8 @@
               </div>
 
               <!-- General products error if any -->
-              <p v-if="errors.products" class="text-xs text-red-600 font-medium">
-                {{ errors.products }}
+              <p class="min-h-10 text-xs text-red-600 font-medium">
+                {{ errors.products || '\u00a0' }}
               </p>
 
               <!-- Currency Selector (Applies to all products in order, optional) -->
@@ -664,6 +664,55 @@ const isSubmitDisabled = computed(() => {
   return false
 })
 
+const clearErrorWhenValid = (field: string, isValid: boolean) => {
+  if (isValid) delete errors[field]
+}
+
+const isPositiveNumber = (value: string) => {
+  const number = parseFloat(value)
+  return value.trim() !== '' && !Number.isNaN(number) && number > 0
+}
+
+watch(() => form.recipientType, recipientType => {
+  if (recipientType !== 'another') delete errors.receiverId
+})
+watch(() => form.receiverId, receiverId => clearErrorWhenValid('receiverId', form.recipientType !== 'another' || Boolean(receiverId)))
+watch(() => form.fromOfficeId, fromOfficeId => {
+  clearErrorWhenValid('fromOfficeId', Boolean(fromOfficeId))
+  if (form.toOfficeId === fromOfficeId) delete errors.toOfficeId
+})
+watch(() => form.toOfficeId, toOfficeId => clearErrorWhenValid(
+  'toOfficeId',
+  Boolean(toOfficeId) && toOfficeId !== form.fromOfficeId
+))
+watch(() => form.marketName, marketName => clearErrorWhenValid(
+  'marketName',
+  !form.isNew || Boolean(marketName.trim())
+))
+watch(() => form.isNew, isNew => {
+  if (!isNew) delete errors.marketName
+})
+watch(() => form.packages, packages => {
+  if (packages.length > 0) delete errors.packages
+  packages.forEach((pkg, index) => {
+    for (const dimension of ['weight', 'length', 'width', 'height'] as const) {
+      clearErrorWhenValid(`package_${index}_${dimension}`, isPositiveNumber(pkg[dimension]))
+    }
+  })
+}, { deep: true })
+watch(() => form.products, products => {
+  if (products.length > 0) delete errors.products
+  products.forEach((product, index) => {
+    clearErrorWhenValid(`product_${index}_name`, Boolean(product.name.trim()))
+    clearErrorWhenValid(`product_${index}_weight`, isPositiveNumber(product.weight))
+    const price = parseFloat(product.price || '')
+    clearErrorWhenValid(
+      `product_${index}_price`,
+      !product.price?.trim() || (!Number.isNaN(price) && price >= 0)
+    )
+  })
+}, { deep: true })
+
 // ─── Derived Options ────────────────────────────────────────────────────────
 const officeOptions = computed(() =>
   offices.value.map(o => ({
@@ -918,6 +967,33 @@ const handleClose = () => {
 </script>
 
 <style scoped>
+:deep(.space-y-1\.5:has(> label)) {
+  position: relative;
+  padding-bottom: 3.5rem;
+}
+
+:deep(.space-y-1\.5:has(> label) > p) {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  margin-top: 0;
+  min-height: 3.25rem;
+  box-sizing: border-box;
+  align-items: flex-start;
+  padding-top: 0.25rem;
+}
+
+@media (max-width: 639px) {
+  :deep(.space-y-1\.5:has(> label)) {
+    padding-bottom: 2.25rem;
+  }
+
+  :deep(.space-y-1\.5:has(> label) > p) {
+    min-height: 2rem;
+  }
+}
+
 .fade-modal-enter-active,
 .fade-modal-leave-active {
   transition: opacity 0.25s ease;

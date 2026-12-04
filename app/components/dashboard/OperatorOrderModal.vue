@@ -208,14 +208,14 @@
                 </div>
 
                 <!-- ── Guest Receiver (Optional) ────────────────────────────── -->
-                <div class="p-3 bg-white rounded-xl border border-slate-200/90 space-y-2.5 mt-2">
+                <div class="p-2.5 sm:p-3 bg-white rounded-xl border border-slate-200/90 space-y-1.5 sm:space-y-2.5 mt-1.5 sm:mt-2">
                   <div class="flex items-center justify-between">
                     <span class="text-xs font-bold text-slate-800">
                       {{ t('addresses.receiver') }}
                     </span>
                   </div>
 
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2.5">
                     <BaseInput
                       id="guestReceiverFirstName"
                       v-model="guestReceiverFirstName"
@@ -273,7 +273,7 @@
 
             <!-- ── Route Tariff Display ───────────────────────────────────── -->
             <OrderRouteTariffDisplay
-              v-if="hasSelectedRoute"
+              v-if="hasSelectedRoute && !isRouteTariffMissing"
               :tariff="routeTariff"
               :estimated-price="null"
               :loading="isRouteTariffLoading"
@@ -285,6 +285,24 @@
               :tariff-rate-at-booking="null"
               @retry="loadTariffForCurrentRoute(true)"
             />
+
+            <BaseInput
+              v-if="hasSelectedRoute && !isRouteTariffLoading && isRouteTariffMissing"
+              id="estimatedPrice"
+              v-model="estimatedPrice"
+              type="number"
+              min="0.01"
+              step="any"
+              required
+              :label="t('orders.routeTariff')"
+              :placeholder="t('orders.estimatedPricePlaceholder')"
+              :error="errors.estimatedPrice"
+              :disabled="isSubmitting"
+            >
+              <template #icon>
+                <span class="text-xs font-bold text-slate-500">AMD</span>
+              </template>
+            </BaseInput>
 
             <!-- ── Dynamic Package List Section ─────────────────────────────── -->
             <div class="space-y-3">
@@ -322,8 +340,8 @@
               </div>
 
               <!-- General packages error if any -->
-              <p v-if="errors.packages" class="text-xs text-red-600 font-medium">
-                {{ errors.packages }}
+              <p class="min-h-10 text-xs text-red-600 font-medium">
+                {{ errors.packages || '\u00a0' }}
               </p>
 
               <!-- Package Rows List -->
@@ -423,7 +441,8 @@
             <OrderPriceCalculationCard
               :loading="isRouteTariffLoading || isSettingsLoading"
               :has-route="Boolean(fromOfficeId && toOfficeId)"
-              :is-route-tariff-missing="isRouteTariffMissing"
+              :is-route-tariff-missing="isRouteTariffMissing && !validManualEstimate"
+              :operator-order="true"
               :numeric-weight="numericWeight"
               :volumetric-weight="volumetricWeight"
               :chargeable-weight="chargeableWeight"
@@ -473,8 +492,8 @@
               </div>
 
               <!-- General products error if any -->
-              <p v-if="errors.products" class="text-xs text-red-600 font-medium">
-                {{ errors.products }}
+              <p class="min-h-10 text-xs text-red-600 font-medium">
+                {{ errors.products || '\u00a0' }}
               </p>
 
               <!-- Currency Selector (Applies to all products in order, optional) -->
@@ -743,6 +762,7 @@ const guestReceiverPhoneNumber = ref('')
 const fromOfficeId = ref('')
 const toOfficeId = ref('')
 const currency = ref<OrderCurrency>('USD')
+const estimatedPrice = ref('')
 const isNew = ref(true)
 const marketName = ref('')
 const comment = ref('')
@@ -820,7 +840,16 @@ const effectiveTariff = computed(() => {
   if (routeTariff.value) {
     return routeTariff.value
   }
+  if (isRouteTariffMissing.value && validManualEstimate.value) {
+    return { pricePerKg: Number(estimatedPrice.value) }
+  }
   return null
+})
+
+const validManualEstimate = computed(() => {
+  if (estimatedPrice.value.trim() === '') return false
+  const amount = Number(estimatedPrice.value)
+  return Number.isFinite(amount) && amount >= 0.01
 })
 
 const {
@@ -946,6 +975,7 @@ const resetForm = () => {
   fromOfficeId.value = props.defaultFromOfficeId || ''
   toOfficeId.value = ''
   currency.value = 'USD'
+  estimatedPrice.value = ''
   isNew.value = true
   marketName.value = ''
   comment.value = ''
@@ -1005,7 +1035,20 @@ const validate = (): boolean => {
     }
   }
 
-  if (guestReceiverPhoneNumber.value && guestReceiverPhoneNumber.value.trim()) {
+  if (!guestReceiverFirstName.value.trim()) {
+    errors.guestReceiverFirstName = t('verify.errFirstNameRequired') || 'First name is required'
+    isValid = false
+  }
+
+  if (!guestReceiverLastName.value.trim()) {
+    errors.guestReceiverLastName = t('verify.errLastNameRequired') || 'Last name is required'
+    isValid = false
+  }
+
+  if (!guestReceiverPhoneNumber.value.trim()) {
+    errors.guestReceiverPhoneNumber = t('verify.errPhoneRequired') || 'Phone number is required'
+    isValid = false
+  } else {
     const parsed = parsePhoneNumberFromString(guestReceiverPhoneNumber.value.trim(), 'AM')
     if (parsed && parsed.isValid()) {
       guestReceiverPhoneNumber.value = parsed.number
@@ -1025,6 +1068,20 @@ const validate = (): boolean => {
 
   if (fromOfficeId.value && toOfficeId.value && fromOfficeId.value === toOfficeId.value) {
     errors.toOfficeId = t('orders.errSameOffices') || 'From and to offices cannot be the same'
+    isValid = false
+  }
+
+  if (hasSelectedRoute.value && !isRouteTariffLoading.value && isRouteTariffMissing.value && estimatedPrice.value.trim() !== '') {
+    const estimate = Number(estimatedPrice.value)
+    if (!Number.isFinite(estimate)) {
+      errors.estimatedPrice = t('orders.errEstimatedPriceNumeric')
+      isValid = false
+    } else if (estimate < 0.01) {
+      errors.estimatedPrice = t('orders.errEstimatedPriceMinimum')
+      isValid = false
+    }
+  } else if (hasSelectedRoute.value && !isRouteTariffLoading.value && isRouteTariffMissing.value) {
+    errors.estimatedPrice = t('orders.errEstimatedPriceRequired')
     isValid = false
   }
 
@@ -1091,6 +1148,51 @@ const validate = (): boolean => {
   return isValid
 }
 
+const clearErrorWhenValid = (field: string, isValid: boolean) => {
+  if (isValid) delete errors[field]
+}
+
+const isPositiveNumber = (value: string) => {
+  const number = Number(value)
+  return value.trim() !== '' && Number.isFinite(number) && number > 0
+}
+
+watch(guestFirstName, value => clearErrorWhenValid('guestFirstName', Boolean(value.trim())))
+watch(guestLastName, value => clearErrorWhenValid('guestLastName', Boolean(value.trim())))
+watch(guestDocumentNumber, value => clearErrorWhenValid('guestDocumentNumber', Boolean(value.trim())))
+watch(guestCompanyName, value => clearErrorWhenValid('guestCompanyName', Boolean(value.trim())))
+watch(guestTaxpayerId, value => clearErrorWhenValid('guestTaxpayerId', Boolean(value.trim())))
+watch(guestPhoneNumber, value => clearErrorWhenValid('guestPhoneNumber', Boolean(value.trim())))
+watch(guestReceiverFirstName, value => clearErrorWhenValid('guestReceiverFirstName', Boolean(value.trim())))
+watch(guestReceiverLastName, value => clearErrorWhenValid('guestReceiverLastName', Boolean(value.trim())))
+watch(guestReceiverPhoneNumber, value => clearErrorWhenValid('guestReceiverPhoneNumber', Boolean(value.trim())))
+watch(guestEmail, value => clearErrorWhenValid('guestEmail', !value.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())))
+watch(fromOfficeId, value => clearErrorWhenValid('fromOfficeId', Boolean(value)))
+watch(toOfficeId, value => clearErrorWhenValid('toOfficeId', Boolean(value) && value !== fromOfficeId.value))
+watch(estimatedPrice, value => {
+  if (value.trim() === '') return
+  const amount = Number(value)
+  clearErrorWhenValid('estimatedPrice', Number.isFinite(amount) && amount >= 0.01)
+})
+watch(marketName, value => clearErrorWhenValid('marketName', !isNew.value || Boolean(value.trim())))
+watch(packages, rows => {
+  if (rows.length) delete errors.packages
+  rows.forEach((pkg, index) => {
+    for (const dimension of ['weight', 'length', 'width', 'height'] as const) {
+      clearErrorWhenValid(`package_${index}_${dimension}`, isPositiveNumber(pkg[dimension]))
+    }
+  })
+}, { deep: true })
+watch(products, rows => {
+  if (rows.length) delete errors.products
+  rows.forEach((product, index) => {
+    clearErrorWhenValid(`product_${index}_name`, Boolean(product.name.trim()))
+    clearErrorWhenValid(`product_${index}_weight`, isPositiveNumber(product.weight))
+    const price = Number(product.price)
+    clearErrorWhenValid(`product_${index}_price`, product.price.trim() === '' || (Number.isFinite(price) && price >= 0))
+  })
+}, { deep: true })
+
 // ─── Submit Handler ─────────────────────────────────────────────────────────
 const handleSubmit = async () => {
   if (isSubmitting.value) return
@@ -1110,11 +1212,12 @@ const handleSubmit = async () => {
     formData.append('isNew', String(isNew.value))
 
     // Shipping price
-    const shippingPrice = (isRouteTariffMissing.value)
-      ? null
-      : calculatedOrderPrice.value
-    if (shippingPrice !== null && shippingPrice !== undefined) {
-      formData.append('price', String(shippingPrice))
+    if (isRouteTariffMissing.value) {
+      if (estimatedPrice.value.trim() !== '') {
+        formData.append('estimatedPrice', String(estimatedPrice.value))
+      }
+    } else if (calculatedOrderPrice.value !== null && calculatedOrderPrice.value !== undefined) {
+      formData.append('price', String(calculatedOrderPrice.value))
     }
 
     if (exchangeRate.value !== null && exchangeRate.value !== undefined) {
@@ -1299,6 +1402,8 @@ watch(
 watch(
   [fromOfficeId, toOfficeId],
   () => {
+    estimatedPrice.value = ''
+    delete errors.estimatedPrice
     loadTariffForCurrentRoute()
   }
 )
@@ -1331,6 +1436,33 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+:deep(.space-y-1\.5:has(> label)) {
+  position: relative;
+  padding-bottom: 3.5rem;
+}
+
+:deep(.space-y-1\.5:has(> label) > p) {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  margin-top: 0;
+  min-height: 3.25rem;
+  box-sizing: border-box;
+  align-items: flex-start;
+  padding-top: 0.25rem;
+}
+
+@media (max-width: 639px) {
+  :deep(.space-y-1\.5:has(> label)) {
+    padding-bottom: 2.25rem;
+  }
+
+  :deep(.space-y-1\.5:has(> label) > p) {
+    min-height: 2rem;
+  }
+}
+
 .fade-modal-enter-active,
 .fade-modal-leave-active {
   transition: opacity 0.25s ease;

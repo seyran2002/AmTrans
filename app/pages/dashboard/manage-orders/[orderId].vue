@@ -88,6 +88,7 @@
         <div class="lg:col-span-2 space-y-4 sm:space-y-6 [&>.popup]:!mt-0">
           <!-- Payment Card -->
           <OrderPaymentCard
+            v-if="order.status !== 'PENDING_ESTIMATE'"
             :order="order"
             @updated="handlePaymentUpdated"
           />

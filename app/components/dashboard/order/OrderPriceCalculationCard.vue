@@ -64,6 +64,13 @@
       </svg>
       <span>{{ t('orders.calcMissingRoute') }}</span>
     </div>
+    
+    <div v-else-if="isRouteTariffMissing && operatorOrder" class="py-2.5 text-xs text-slate-500 flex items-center gap-2">
+      <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+      <span>{{ t('orders.enterRouteTariff') }}</span>
+    </div>
 
     <!-- Tariff missing state -->
     <div v-else-if="isRouteTariffMissing" class="py-2.5 text-xs text-amber-700 flex items-center gap-2">
@@ -214,6 +221,7 @@ const props = withDefaults(
     isLocked?: boolean
     tariffRateAtBooking?: number | null
     exchangeRate?: number | null
+    operatorOrder?: boolean
   }>(),
   {
     loading: false,
@@ -224,7 +232,8 @@ const props = withDefaults(
     formatPrice: (p?: number | string | null) => (p != null ? formatCurrencyAmount(p, 'AMD') : '0'),
     isLocked: false,
     tariffRateAtBooking: null,
-    exchangeRate: null
+    exchangeRate: null,
+    operatorOrder: false
   }
 )
 

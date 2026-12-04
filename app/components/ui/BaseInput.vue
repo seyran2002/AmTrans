@@ -27,7 +27,7 @@
         @blur="$emit('blur')"
         :class="[
           'w-full py-3.5 text-sm font-medium transition-all duration-200 outline-none rounded-2xl text-slate-900 placeholder:text-slate-500 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
-          $slots.icon ? 'pl-11' : 'pl-4',
+          $slots.icon ? 'pl-12' : 'pl-4',
           $slots.action ? 'pr-11' : 'pr-4',
           disabled ? 'opacity-60 cursor-not-allowed bg-slate-100/80 border-slate-200' : '',
           touched && error

@@ -181,7 +181,7 @@
         </div>
 
         <!-- Updated Total Order Price -->
-        <div class="p-3 rounded-2xl bg-slate-50/80 border border-slate-200/80">
+        <!-- <div class="p-3 rounded-2xl bg-slate-50/80 border border-slate-200/80">
           <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
             {{ t('payments.additionalCharge.updatedTotal') }}
           </span>
@@ -189,10 +189,10 @@
             {{ formatMoney(displayedTotalPrice, 'AMD') }}
             <span class="text-xs font-bold text-slate-500 ml-0.5">AMD</span>
           </div>
-        </div>
+        </div> -->
 
         <!-- Remaining Balance -->
-        <div class="p-3 rounded-2xl bg-primary/5 border border-primary/20">
+        <!-- <div class="p-3 rounded-2xl bg-primary/5 border border-primary/20">
           <span class="text-[10px] font-bold text-primary uppercase tracking-wider block">
             {{ t('payments.additionalCharge.remainingBalance') }}
           </span>
@@ -200,7 +200,7 @@
             {{ formatMoney(displayedRemainingBalance, 'AMD') }}
             <span class="text-xs font-bold text-primary/70 ml-0.5">AMD</span>
           </div>
-        </div>
+        </div> -->
       </div>
 
       <div
