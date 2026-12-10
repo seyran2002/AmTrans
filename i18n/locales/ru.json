@@ -1347,7 +1347,8 @@
     "noTariffForRoute": "Тариф для выбранного маршрута недоступен",
     "loadingTariff": "Загрузка тарифа маршрута...",
     "volumetricFormula": "Формула: (Д × Ш × В) ÷ {divisor}",
-    "largerWeightApplied": "Применён"
+    "largerWeightApplied": "Применён",
+    "exchangeRateUnavailable": "Курс обмена недоступен. Суммы отображаются в AMD."
   },
   "howToUse": {
     "metaTitle": "Руководство по доставке с AmTrans - Полная инструкция для клиентов",

@@ -196,6 +196,35 @@
             v-if="hasFullInput && tariffPricePerKg !== null"
             class="bg-gradient-to-br from-slate-50 to-primary/[0.03] border border-slate-200/90 rounded-xl sm:rounded-2xl p-3 sm:p-4 shadow-xs space-y-2.5 sm:space-y-3"
           >
+            <!-- Card Header & Display Currency -->
+            <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-200/70">
+              <span class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-primary/90">
+                {{ t('orders.priceCalculation') }}
+              </span>
+
+              <!-- Currency Switcher (AMD / RUB) -->
+              <div class="inline-flex items-center p-0.5 bg-slate-200/60 border border-slate-200/80 rounded-xl shadow-inner">
+                <button
+                  type="button"
+                  class="px-2.5 py-1 text-xs font-bold rounded-lg transition-all select-none focus:outline-none cursor-pointer"
+                  :class="selectedCurrency === 'AMD' ? 'bg-primary text-white' : 'text-slate-600 hover:text-slate-900'"
+                  :aria-pressed="selectedCurrency === 'AMD'"
+                  @click="selectedCurrency = 'AMD'"
+                >
+                  AMD
+                </button>
+                <button
+                  type="button"
+                  class="px-2.5 py-1 text-xs font-bold rounded-lg transition-all select-none focus:outline-none cursor-pointer"
+                  :class="selectedCurrency === 'RUB' ? 'bg-primary text-white' : 'text-slate-600 hover:text-slate-900'"
+                  :aria-pressed="selectedCurrency === 'RUB'"
+                  @click="selectedCurrency = 'RUB'"
+                >
+                  RUB
+                </button>
+              </div>
+            </div>
+
             <!-- Weight Breakdown 3-col Grid -->
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-2.5">
               <!-- Actual Weight -->
@@ -286,11 +315,25 @@
                   </span>
                   <div class="inline-flex items-baseline gap-1 px-2.5 py-1 bg-primary text-white rounded-lg shadow-xs">
                     <span class="text-sm sm:text-base font-black tracking-tight">
-                      {{ formatPrice(calculatedOrderPrice) }}
+                      {{ formatPrice(displayedCalculatedPrice, displayCurrency) }}
                     </span>
-                    <span class="text-[11px] font-bold text-white">AMD</span>
+                    <span class="text-[11px] font-bold text-white">{{ displayCurrency }}</span>
                   </div>
                 </div>
+              </div>
+
+              <!-- Exchange rate notice when RUB is selected -->
+              <div
+                v-if="selectedCurrency === 'RUB' && canConvertToRub"
+                class="flex items-center justify-end gap-1.5 text-[11px] text-slate-500 font-medium"
+              >
+                <span>{{ t('payments.rateNotice').replace('{rate}', String(exchangeRate)) }}</span>
+              </div>
+              <div
+                v-else-if="selectedCurrency === 'RUB' && !isExchangeRateLoading"
+                class="flex items-center justify-end gap-1.5 text-[11px] text-amber-700 font-medium"
+              >
+                <span>{{ t('calculator.exchangeRateUnavailable') }}</span>
               </div>
 
               <!-- Minimum price notice -->
@@ -347,7 +390,7 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, computed, watch, onMounted, onUnmounted } from 'vue'
+import { ref, reactive, computed, watch, onMounted, onUnmounted } from 'vue'
 import BaseSelect from '~/components/ui/BaseSelect.vue'
 import BaseInput from '~/components/ui/BaseInput.vue'
 import BaseButton from '~/components/ui/BaseButton.vue'
@@ -358,6 +401,8 @@ import { useOffices } from '~/composables/useOffices'
 import { useTariffs } from '~/composables/useTariffs'
 import { useSystemSettings } from '~/composables/useSystemSettings'
 import { useOrderCalculation } from '~/composables/useOrderCalculation'
+import { ordersService } from '~/services/orders.service'
+import { roundCurrencyAmount } from '~/utils/currency'
 import type { Country } from '~/types/office'
 
 const props = defineProps<{
@@ -390,6 +435,8 @@ const form = reactive({
   height: ''
 })
 
+const selectedCurrency = ref<'AMD' | 'RUB'>('AMD')
+
 const resetForm = () => {
   form.fromOfficeId = ''
   form.toOfficeId = ''
@@ -397,6 +444,7 @@ const resetForm = () => {
   form.length = ''
   form.width = ''
   form.height = ''
+  selectedCurrency.value = 'AMD'
   clearRouteTariff()
   activeRouteKey = ''
 }
@@ -415,6 +463,38 @@ const {
   minimumPrice,
   calculatedOrderPrice
 } = useOrderCalculation(form, routeTariff, settings)
+
+// ─── Currency Display ───────────────────────────────────────────────────────
+const exchangeRate = ref<number | null>(null)
+const isExchangeRateLoading = ref(false)
+
+const canConvertToRub = computed(() => exchangeRate.value !== null && exchangeRate.value > 0)
+const displayCurrency = computed<'AMD' | 'RUB'>(() =>
+  selectedCurrency.value === 'RUB' && canConvertToRub.value ? 'RUB' : 'AMD'
+)
+
+const displayedCalculatedPrice = computed<number | null>(() => {
+  if (calculatedOrderPrice.value === null) return null
+  if (displayCurrency.value === 'RUB' && exchangeRate.value) {
+    // RUB price = AMD price / RUB-to-AMD exchange rate, rounded to whole rubles
+    return roundCurrencyAmount(calculatedOrderPrice.value / exchangeRate.value, 'RUB')
+  }
+  return roundCurrencyAmount(calculatedOrderPrice.value, 'AMD')
+})
+
+const fetchExchangeRate = async () => {
+  isExchangeRateLoading.value = true
+  try {
+    const rate = await ordersService.getRubExchangeRate()
+    if (rate !== null) {
+      exchangeRate.value = rate
+    }
+  } catch (err) {
+    console.error('Failed to fetch RUB exchange rate:', err)
+  } finally {
+    isExchangeRateLoading.value = false
+  }
+}
 
 // ─── Derived State & Options ───────────────────────────────────────────────
 const officeOptions = computed(() =>
@@ -544,7 +624,8 @@ watch(
       lockScroll()
       await Promise.all([
         fetchOffices(),
-        fetchSettings()
+        fetchSettings(),
+        fetchExchangeRate()
       ])
       if (hasSelectedRoute.value) {
         loadTariffForCurrentRoute()
@@ -559,6 +640,7 @@ watch(
 onMounted(() => {
   if (props.isOpen) {
     lockScroll()
+    fetchExchangeRate()
   }
   if (import.meta.client) {
     window.addEventListener('keydown', onKeydown)

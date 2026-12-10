@@ -1346,7 +1346,8 @@
     "noTariffForRoute": "Tariff is currently unavailable for this selected route",
     "loadingTariff": "Calculating route tariff...",
     "volumetricFormula": "Formula: (L × W × H) ÷ {divisor}",
-    "largerWeightApplied": "Applied"
+    "largerWeightApplied": "Applied",
+    "exchangeRateUnavailable": "Exchange rate unavailable. Showing amounts in AMD."
   },
   "howToUse": {
     "metaTitle": "Your Guide to Shipping with AmTrans - Complete Customer Tutorial",
