@@ -114,10 +114,11 @@
               <!-- Native Select Styled -->
               <select
                 id="order-status-select"
+                ref="statusSelectRef"
                 :value="order.status"
                 :disabled="isUpdating || isLoading"
                 aria-label="Change order status"
-                @change="handleStatusChange(($event.target as HTMLSelectElement).value as OrderStatus)"
+                @change="onStatusSelectChange"
                 class="bg-transparent text-xs font-extrabold text-slate-800 pr-4 pl-0.5 py-0.5 cursor-pointer focus:outline-none appearance-none disabled:cursor-not-allowed"
               >
                 <option v-if="order.status === 'CANCELLED'" value="CANCELLED" disabled>
@@ -203,6 +204,15 @@
         </div>
       </div>
     </div>
+
+    <!-- ── Reject Confirmation Modal ─────────────────────────────────────── -->
+    <RejectOrderModal
+      :is-open="isRejectModalOpen"
+      :is-updating="isUpdating"
+      :error="updateError"
+      @close="closeRejectModal"
+      @confirm="confirmRejectOrder"
+    />
   </div>
 </template>
 
@@ -213,6 +223,7 @@ import { useApi } from '~/composables/useApi'
 import BaseButton from '~/components/ui/BaseButton.vue'
 import OrderStatusBadge from '~/components/dashboard/OrderStatusBadge.vue'
 import OrderDriverAssignment from '~/components/dashboard/order-details/OrderDriverAssignment.vue'
+import RejectOrderModal from '~/components/dashboard/order-details/RejectOrderModal.vue'
 import { formatCurrencyAmount } from '~/utils/currency'
 import type { Order, OrderStatus } from '~/types/order'
 
@@ -235,12 +246,13 @@ const copied = ref(false)
 const isUpdating = ref(false)
 const updateError = ref<string | null>(null)
 const updateSuccess = ref(false)
+const isRejectModalOpen = ref(false)
+const statusSelectRef = ref<HTMLSelectElement | null>(null)
 
 const statusOptions: OrderStatus[] = [
   'UNDER_REVIEW',
   'PENDING_ESTIMATE',
   'REGISTERED',
-  'REJECTED',
   'ORIGIN_OFFICE',
   'MOSCOW_OFFICE',
   'AIRPORT',
@@ -248,8 +260,46 @@ const statusOptions: OrderStatus[] = [
   'YEREVAN_OFFICE',
   'ARRIVED',
   'READY',
-  'DELIVERED'
+  'DELIVERED',
+  'REJECTED'
 ]
+
+const onStatusSelectChange = (event: Event) => {
+  const select = event.target as HTMLSelectElement
+  const newStatus = select.value as OrderStatus
+
+  // Rejecting an order is irreversible, so confirm before calling the API
+  if (newStatus === 'REJECTED' && newStatus !== props.order.status) {
+    select.value = props.order.status
+    updateError.value = null
+    isRejectModalOpen.value = true
+    return
+  }
+
+  handleStatusChange(newStatus)
+}
+
+const closeRejectModal = () => {
+  if (isUpdating.value) return
+
+  isRejectModalOpen.value = false
+  updateError.value = null
+
+  // Restore the dropdown to the order's current status
+  if (statusSelectRef.value) {
+    statusSelectRef.value.value = props.order.status
+  }
+}
+
+const confirmRejectOrder = async () => {
+  if (isUpdating.value) return
+
+  await handleStatusChange('REJECTED')
+
+  if (!updateError.value) {
+    isRejectModalOpen.value = false
+  }
+}
 
 const handleStatusChange = async (newStatus: OrderStatus) => {
   if (!newStatus || newStatus === props.order.status || isUpdating.value) {

@@ -630,6 +630,13 @@
       "deleteSuccess": "{count} order(s) deleted successfully.",
       "deleteError": "Failed to delete selected orders. Please try again."
     },
+    "rejectOrder": {
+      "title": "Reject Order",
+      "description": "Are you sure you want to reject this order? This change cannot be undone.",
+      "cancel": "Cancel",
+      "confirm": "Reject",
+      "rejecting": "Rejecting..."
+    },
     "createdAt": "Created",
     "updatedAt": "Updated",
     "copied": "Copied!",
