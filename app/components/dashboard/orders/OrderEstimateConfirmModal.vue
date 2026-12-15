@@ -55,6 +55,9 @@
             <div class="text-xl sm:text-2xl font-black text-slate-900">
               {{ calculatedPriceText }}
             </div>
+            <div v-if="calculatedPriceRubText" class="text-xs font-semibold text-slate-500">
+              ≈ {{ calculatedPriceRubText }}
+            </div>
             <div class="text-xs text-amber-800 font-semibold">
               {{ t('orders.suggestedTariff') }}: {{ confirmingOrder.estimatedPrice?.toLocaleString() }} AMD/kg
               <span class="text-slate-500 font-normal">({{ billableWeight }} kg)</span>
@@ -98,6 +101,7 @@ const props = defineProps<{
   confirmingEstimate: { orderId: string; action: 'accept' | 'cancel' } | null
   confirmingOrder: Order | null
   getCalculatedPrice: (order: Order) => number | null
+  getCalculatedPriceRub: (order: Order) => number | null
   getBillableWeight: (order: Order) => number
   formatCurrency: (price: number, currency: string) => string
 }>()
@@ -118,7 +122,14 @@ const calculatedPriceText = computed(() => {
   if (!props.confirmingOrder) return '-'
   const price = props.getCalculatedPrice(props.confirmingOrder)
   if (price === null) return '-'
-  return props.formatCurrency(price, props.confirmingOrder.currency || 'AMD')
+  return props.formatCurrency(price, 'AMD')
+})
+
+const calculatedPriceRubText = computed(() => {
+  if (!props.confirmingOrder) return null
+  const priceRub = props.getCalculatedPriceRub(props.confirmingOrder)
+  if (priceRub === null) return null
+  return props.formatCurrency(priceRub, 'RUB')
 })
 </script>
 

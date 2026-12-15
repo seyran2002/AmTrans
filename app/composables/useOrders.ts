@@ -108,6 +108,10 @@ export function useOrders() {
         formData.append('isNew', String(payload.isNew))
       }
 
+      if (payload.flightScheduleId) {
+        formData.append('flightScheduleId', payload.flightScheduleId)
+      }
+
       if (payload.comment) {
         formData.append('comment', payload.comment)
       }
@@ -204,6 +208,10 @@ export function useOrders() {
       }
       if (payload.isNew !== undefined) {
         formData.append('isNew', String(payload.isNew))
+      }
+
+      if (payload.flightScheduleId !== undefined) {
+        formData.append('flightScheduleId', payload.flightScheduleId || '')
       }
 
       if (payload.comment !== undefined) {

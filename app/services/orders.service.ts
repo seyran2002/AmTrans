@@ -137,7 +137,7 @@ export const ordersService = {
       if (data && data.RUB !== undefined) {
         const rate = parseFloat(data.RUB)
         if (!isNaN(rate) && rate > 0) {
-          return rate
+          return Number((rate - 0.15).toFixed(4))
         }
       }
       return null

@@ -219,7 +219,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from '~/composables/useI18n'
-import { useApi } from '~/composables/useApi'
+import { useOrderStatusUpdate } from '~/composables/useOrderStatusUpdate'
 import BaseButton from '~/components/ui/BaseButton.vue'
 import OrderStatusBadge from '~/components/dashboard/OrderStatusBadge.vue'
 import OrderDriverAssignment from '~/components/dashboard/order-details/OrderDriverAssignment.vue'
@@ -240,26 +240,23 @@ const emit = defineEmits<{
 
 const localePath = useLocalePath()
 const { t, currentLanguage } = useI18n()
-const { apiFetch } = useApi()
+const { isUpdating, updateError, updateSuccess, updateOrderStatus } = useOrderStatusUpdate()
 
 const copied = ref(false)
-const isUpdating = ref(false)
-const updateError = ref<string | null>(null)
-const updateSuccess = ref(false)
 const isRejectModalOpen = ref(false)
 const statusSelectRef = ref<HTMLSelectElement | null>(null)
 
 const statusOptions: OrderStatus[] = [
   'UNDER_REVIEW',
-  'PENDING_ESTIMATE',
-  'REGISTERED',
-  'ORIGIN_OFFICE',
-  'MOSCOW_OFFICE',
-  'AIRPORT',
-  'IN_TRANSIT',
-  'YEREVAN_OFFICE',
-  'ARRIVED',
-  'READY',
+    'PENDING_ESTIMATE',
+    'REGISTERED',
+    'ORIGIN_OFFICE',
+    'MOSCOW_OFFICE',
+    'AIRPORT',
+    'IN_TRANSIT',
+    'YEREVAN_OFFICE',
+    'ARRIVED',
+    'READY',
   'DELIVERED',
   'REJECTED'
 ]
@@ -302,42 +299,12 @@ const confirmRejectOrder = async () => {
 }
 
 const handleStatusChange = async (newStatus: OrderStatus) => {
-  if (!newStatus || newStatus === props.order.status || isUpdating.value) {
-    return
+  const updatedOrder = await updateOrderStatus(props.order, newStatus)
+  if (updatedOrder) {
+    emit('updated', updatedOrder)
   }
-
-  // Operators cannot register an order directly from PENDING_ESTIMATE without customer approval
-  if (props.order.status === 'PENDING_ESTIMATE' && newStatus === 'REGISTERED') {
-    updateError.value = t('manageOrders.errCustomerApprovalRequired')
-    return
-  }
-
-  isUpdating.value = true
-  updateError.value = null
-  updateSuccess.value = false
-
-  try {
-    const updatedOrder = await apiFetch<Order>(`/orders/${props.order.id}/status`, {
-      method: 'PATCH',
-      body: { status: newStatus }
-    })
-
-    updateSuccess.value = true
-    setTimeout(() => {
-      updateSuccess.value = false
-    }, 2500)
-
-    if (updatedOrder) {
-      emit('updated', updatedOrder)
-    }
+  if (updateSuccess.value) {
     emit('refresh')
-  } catch (err: any) {
-    const serverMsg = err?.data?.message || err?.response?._data?.message || err?.message
-    updateError.value = Array.isArray(serverMsg)
-      ? serverMsg.join(', ')
-      : (typeof serverMsg === 'string' ? serverMsg : 'Failed to update order status.')
-  } finally {
-    isUpdating.value = false
   }
 }
 

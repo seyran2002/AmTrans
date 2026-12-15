@@ -31,6 +31,7 @@ export interface OrderFormState {
   packages: OrderPackageFormItem[]
   comment: string
   invoice: File | null
+  flightScheduleId: string
   // Legacy fields preserved for backward compatibility
   pieceCount?: string
   weight?: string
@@ -53,17 +54,19 @@ export function useOrderForm() {
     ],
     productDescription: '',
     productPrice: '',
-    currency: 'USD',
+    currency: 'RUB',
     isNew: true,
     packages: [
       { weight: '', length: '', width: '', height: '' }
     ],
     comment: '',
-    invoice: null
+    invoice: null,
+    flightScheduleId: ''
   })
 
   const errors = reactive<Record<string, string>>({})
   const fileInputRef = ref<HTMLInputElement | null>(null)
+  const initialFlightScheduleId = ref('')
 
   // Clear marketName error if isNew is toggled to false (used)
   watch(
@@ -113,13 +116,15 @@ export function useOrderForm() {
     ]
     form.productDescription = ''
     form.productPrice = ''
-    form.currency = 'USD'
+    form.currency = 'RUB'
     form.isNew = true
     form.packages = [
       { weight: '', length: '', width: '', height: '' }
     ]
     form.comment = ''
     form.invoice = null
+    form.flightScheduleId = ''
+    initialFlightScheduleId.value = ''
     if (fileInputRef.value) {
       fileInputRef.value.value = ''
     }
@@ -135,10 +140,12 @@ export function useOrderForm() {
       form.marketName = order.marketName || ''
       form.productDescription = order.productDescription || ''
       form.productPrice = order.productPrice !== undefined ? String(order.productPrice) : ''
-      form.currency = order.currency || 'USD'
+      form.currency = order.currency || 'RUB'
       form.isNew = order.isNew !== undefined ? order.isNew : true
       form.comment = order.comment || ''
       form.invoice = null
+      form.flightScheduleId = order.flightScheduleId || order.flightSchedule?.id || ''
+      initialFlightScheduleId.value = form.flightScheduleId
 
       if (order.products && Array.isArray(order.products) && order.products.length > 0) {
         form.products = order.products.map(p => ({
@@ -349,6 +356,12 @@ export function useOrderForm() {
       payload.receiverId = form.receiverId
     } else if (isEditing) {
       payload.receiverId = ''
+    }
+
+    if (form.flightScheduleId) {
+      payload.flightScheduleId = form.flightScheduleId
+    } else if (isEditing && initialFlightScheduleId.value) {
+      payload.flightScheduleId = null
     }
 
     return payload

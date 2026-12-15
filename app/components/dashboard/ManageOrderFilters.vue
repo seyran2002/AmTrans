@@ -1,7 +1,7 @@
 <template>
   <div class="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200/90 shadow-sm space-y-3 sm:space-y-4">
     <!-- Top Row: Main Filters Grid -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
       <!-- 1. Filter by User Code (Identifier Code) -->
       <div>
         <BaseInput
@@ -49,7 +49,29 @@
         </BaseInput>
       </div>
 
-      <!-- 4. Filter by Tracking Number -->
+      <!-- 4. Filter by Flight -->
+      <div>
+        <BaseSelect
+          id="filter-flight"
+          :model-value="filters.flightId"
+          @update:model-value="handleFlightChange"
+          :label="t('manageOrders.filterFlight')"
+          :options="flightOptions"
+        />
+      </div>
+
+      <!-- 5. Filter by Flight Date -->
+      <div>
+        <BaseSelect
+          id="filter-flight-date"
+          :model-value="filters.flightDate"
+          @update:model-value="filters.flightDate = $event"
+          :label="t('manageOrders.filterFlightDate')"
+          :options="flightDateOptions"
+        />
+      </div>
+
+      <!-- 6. Filter by Tracking Number -->
       <div>
         <BaseInput
           id="filter-tracking-number"
@@ -67,7 +89,7 @@
         </BaseInput>
       </div>
 
-      <!-- 5. Quick Search Query (Order ID, names, phone) -->
+      <!-- 7. Quick Search Query (Order ID, names, phone) -->
       <div>
         <BaseInput
           id="filter-search-query"
@@ -160,17 +182,29 @@ import type { OrderStatus } from '~/types/order'
 
 interface Props {
   filters: ManageOrdersFilters
+  flightOptions: SelectOption[]
+  flightDateOptions: SelectOption[]
   activeCount: number
   totalCount: number
   filteredCount: number
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
 defineEmits<{
   (e: 'reset'): void
 }>()
 
 const { t } = useI18n()
+
+const handleFlightChange = (value: string) => {
+  props.filters.flightId = value
+  if (
+    props.filters.flightDate &&
+    !props.flightDateOptions.some(option => option.value === props.filters.flightDate)
+  ) {
+    props.filters.flightDate = ''
+  }
+}
 
 const statusOptions: OrderStatus[] = [
   'UNDER_REVIEW',

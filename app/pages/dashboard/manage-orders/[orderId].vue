@@ -97,6 +97,8 @@
           <OrderRouteCard
             :from-office="order.fromOffice"
             :to-office="order.toOffice"
+            :order="order"
+            @updated="handleOrderUpdated"
           />
 
           <!-- Package Details Card -->

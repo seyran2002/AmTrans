@@ -1,5 +1,6 @@
 import type { Receiver } from "./receiver"
 import type { Driver } from "./driver"
+import type { FlightSchedule } from "./flight"
 
 export type OrderCurrency = 'USD' | 'EUR' | 'AED' | 'RUB' | 'AMD'
 
@@ -114,6 +115,8 @@ export interface Order {
   toOffice?: OrderOffice
   receiver?: Receiver | null
   user?: OrderUser
+  flightScheduleId?: string | null
+  flightSchedule?: FlightSchedule | null
   trackingNumber?: string
   packages?: OrderPackageItem[]
   products?: OrderProductItem[]
@@ -177,6 +180,7 @@ export interface CreateOrderPayload {
   comment?: string
   isNew?: boolean
   invoice?: File | null
+  flightScheduleId?: string | null
 }
 
 /** Payload submitted to PATCH /orders/:id as multipart/form-data */
@@ -195,6 +199,7 @@ export interface UpdateOrderPayload {
   invoice?: File | null
   tnVedCode?: string | null
   status?: OrderStatus
+  flightScheduleId?: string | null
 }
 
 export type PaymentStatus = 'UNPAID' | 'PARTIALLY_PAID' | 'PAID'

@@ -115,6 +115,25 @@
           </div>
         </div>
 
+        <!-- Departure Date (Flight Day) -->
+        <div class="p-3.5 rounded-2xl bg-blue-50/60 border border-blue-200/70">
+          <div class="flex items-center gap-2.5">
+            <div class="w-6 h-6 rounded-lg bg-blue-100 text-primary flex items-center justify-center shrink-0 border border-blue-200/70">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.8 19.2 16 11l3.5-3.5a2.1 2.1 0 0 0-3-3L13 8 4.8 6.2a.7.7 0 0 0-.7 1.2l5.4 3.4-3.7 3.7-2-.4a.7.7 0 0 0-.7 1.1l2.4 2.4 2.4 2.4a.7.7 0 0 0 1.1-.7l-.4-2 3.7-3.7 3.4 5.4a.7.7 0 0 0 1.2-.7z" />
+              </svg>
+            </div>
+            <div class="min-w-0 flex-1">
+              <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                {{ t('manageOrders.departureDate') }}
+              </p>
+              <p class="text-xs sm:text-sm font-extrabold text-slate-900 leading-tight">
+                {{ departureDateLabel }}
+              </p>
+            </div>
+          </div>
+        </div>
+
         <!-- Contact Person: Receiver or fallback to Customer -->
         <div v-if="contactName" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
           <div class="flex items-center gap-2.5">
@@ -211,6 +230,7 @@ import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import { useI18n } from '~/composables/useI18n'
 import { useSystemSettings } from '~/composables/useSystemSettings'
 import { calculateTotalOrderWeights } from '~/utils/packageCalculator'
+import { formatDate } from '~/utils/formatDate'
 import BaseButton from '~/components/ui/BaseButton.vue'
 import type { Order, OrderOffice, OrderPackageItem } from '~/types/order'
 
@@ -285,6 +305,13 @@ const buildOfficeLabel = (office?: OrderOffice | null): string => {
 
 const fromLabel = computed(() => buildOfficeLabel(props.order.fromOffice))
 const toLabel   = computed(() => buildOfficeLabel(props.order.toOffice))
+
+// ─── Departure Date (Flight Day) ──────────────────────────────────────────────
+const departureDateLabel = computed(() =>
+  props.order.flightSchedule?.date
+    ? formatDate(props.order.flightSchedule.date)
+    : t('manageOrders.notSpecified')
+)
 
 // ─── Contact Person (receiver → fallback to customer/user → fallback to guestReceiver) ───
 const contactName = computed(() => {

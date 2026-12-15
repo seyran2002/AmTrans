@@ -105,6 +105,16 @@
               @retry="loadTariffForCurrentRoute(true)"
             />
 
+            <!-- ── Flight Schedule Selection ─────────────────────────────── -->
+            <FlightScheduleSelector
+              v-if="canEditAllDetails"
+              v-model="form.flightScheduleId"
+              :from-office-id="form.fromOfficeId"
+              :to-office-id="form.toOfficeId"
+              :existing-schedule-date="props.order?.flightSchedule?.date ?? null"
+              :disabled="isSubmitting"
+            />
+
             <!-- ── Dynamic Package List Section ───────────────────────────── -->
             <div class="space-y-3">
               <!-- Header: Title, Total Package Count, and + Add Package Button -->
@@ -528,6 +538,7 @@ import OrderRecipientSelect from '~/components/dashboard/order/OrderRecipientSel
 import OrderRouteTariffDisplay from '~/components/dashboard/order/OrderRouteTariffDisplay.vue'
 import OrderPriceCalculationCard from '~/components/dashboard/order/OrderPriceCalculationCard.vue'
 import OrderInvoiceUpload from '~/components/dashboard/order/OrderInvoiceUpload.vue'
+import FlightScheduleSelector from '~/components/dashboard/order/FlightScheduleSelector.vue'
 
 import { useI18n } from '~/composables/useI18n'
 import { useOffices } from '~/composables/useOffices'

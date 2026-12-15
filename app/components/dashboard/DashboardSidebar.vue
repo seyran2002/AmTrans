@@ -25,7 +25,7 @@ interface NavItem {
   key: string
   labelKey: string
   to: string
-  icon: 'orders' | 'addresses' | 'receivers' | 'office' | 'drivers' | 'users' | 'profile' | 'settings' | 'support' | 'cash-desk' | 'manifest'
+  icon: 'orders' | 'addresses' | 'receivers' | 'office' | 'drivers' | 'users' | 'profile' | 'settings' | 'support' | 'cash-desk' | 'manifest' | 'flights'
   roles?: string[]
 }
 
@@ -36,6 +36,7 @@ const ALL_NAV_ITEMS: NavItem[] = [
   { key: 'receivers', labelKey: 'dashboardNav.receivers', to: '/dashboard/receivers', icon: 'receivers', roles: ['CUSTOMER'] },
   { key: 'cash-desk', labelKey: 'dashboardNav.cashDesk', to: '/dashboard/cash-desk', icon: 'cash-desk', roles: ['ADMIN', 'OPERATOR'] },
   { key: 'manifest', labelKey: 'dashboardNav.manifest', to: '/dashboard/manifest', icon: 'manifest', roles: ['ADMIN'] },
+  { key: 'flights', labelKey: 'dashboardNav.flights', to: '/dashboard/flights', icon: 'flights', roles: ['ADMIN'] },
   { key: 'office', labelKey: 'dashboardNav.office', to: '/dashboard/office', icon: 'office', roles: ['ADMIN', 'OPERATOR'] },
   { key: 'drivers', labelKey: 'dashboardNav.drivers', to: '/dashboard/drivers', icon: 'drivers', roles: ['ADMIN', 'OPERATOR'] },
   { key: 'users', labelKey: 'dashboardNav.users', to: '/dashboard/users', icon: 'users', roles: ['ADMIN', 'OPERATOR'] },
@@ -182,6 +183,10 @@ const isExpanded = computed(() => isHovered.value || isFocused.value || props.is
               <path d="M8 11h8"/>
               <path d="M8 15h6"/>
               <path d="M8 19h4"/>
+            </svg>
+
+            <svg v-else-if="item.icon === 'flights'" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0 transition-transform duration-200 group-hover/item:scale-110" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17.8 19.2 16 11l3.5-3.5a2.1 2.1 0 0 0-3-3L13 8 4.8 6.2a.7.7 0 0 0-.7 1.2l5.4 3.4-3.7 3.7-2-.4a.7.7 0 0 0-.7 1.1l2.4 2.4 2.4 2.4a.7.7 0 0 0 1.1-.7l-.4-2 3.7-3.7 3.4 5.4a.7.7 0 0 0 1.2-.7z"/>
             </svg>
 
             <svg v-else-if="item.icon === 'office'" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0 transition-transform duration-200 group-hover/item:scale-110" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

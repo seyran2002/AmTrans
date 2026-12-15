@@ -47,20 +47,16 @@
 
       <!-- Office Selector & Refresh Action -->
       <div class="flex items-center gap-2.5 sm:gap-3 w-full sm:w-auto flex-wrap">
-        <!-- Office Selector (For ADMIN or when multiple offices available) -->
-        <div v-if="availableOffices.length > 1 || isAdmin" class="w-full sm:w-auto sm:min-w-[220px]">
-          <BaseSelect
-            id="manage-office-select"
-            :model-value="activeOfficeId || ''"
-            @update:model-value="handleOfficeChange"
-            :options="officeSelectOptions"
-            :placeholder="t('manageOrders.selectOffice')"
-          />
-        </div>
+        <ManageOrdersOfficeSelect
+          :available-offices="availableOffices"
+          :active-office-id="activeOfficeId"
+          :is-admin="isAdmin"
+          @change="handleOfficeChange"
+        />
 
         <!-- Single Office Badge (When user has 1 assigned office and is not switching) -->
         <div
-          v-else-if="activeOffice"
+          v-if="!(availableOffices.length > 1 || isAdmin) && activeOffice"
           class="px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl bg-white border border-slate-200/90 shadow-sm flex items-center gap-2 text-xs font-bold text-slate-800"
         >
           <div class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
@@ -131,7 +127,7 @@
 
     <!-- ── Origin Office Summary Card ────────────────────────────────────── -->
     <OriginOfficeSummaryCard
-      v-if="activeOfficeId"
+      v-if="activeOfficeId && activeOfficeId !== 'all'"
       :office-id="activeOfficeId"
       ref="summaryCardRef"
     />
@@ -140,6 +136,8 @@
     <ManageOrderFilters
       v-if="activeOfficeId"
       :filters="filters"
+      :flight-options="flightOptions"
+      :flight-date-options="flightDateOptions"
       :active-count="activeFiltersCount"
       :total-count="orders.length"
       :filtered-count="filteredOrders.length"
@@ -256,6 +254,7 @@
             selectable
             :selected="selectedOrderIds.includes(order.id)"
             @toggle-select="toggleOrderSelection"
+            @updated="handleOrderUpdated"
           />
         </div>
       </div>
@@ -279,6 +278,7 @@
             selectable
             :selected="selectedOrderIds.includes(order.id)"
             @toggle-select="toggleOrderSelection"
+            @updated="handleOrderUpdated"
           />
         </div>
       </div>
@@ -287,7 +287,7 @@
     <!-- ── Operator Order Modal ──────────────────────────────────────────── -->
     <OperatorOrderModal
       :is-open="isCreateModalOpen"
-      :default-from-office-id="activeOfficeId || undefined"
+      :default-from-office-id="activeOfficeId && activeOfficeId !== 'all' ? activeOfficeId : undefined"
       @close="isCreateModalOpen = false"
       @success="handleOrderCreated"
     />
@@ -306,14 +306,22 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useAuth } from '~/composables/useAuth'
 import { useI18n } from '~/composables/useI18n'
 import { useOffices } from '~/composables/useOffices'
+import { useCountries } from '~/composables/useCountries'
+import { useFlights } from '~/composables/useFlights'
 import { useManageOrders } from '~/composables/useManageOrders'
 import { ordersService } from '~/services/orders.service'
+import {
+  getFlightCityLabel,
+  getFlightCountryLabel,
+  sortFlightSchedules
+} from '~/utils/flight'
+import { formatDate } from '~/utils/formatDate'
 import BaseButton from '~/components/ui/BaseButton.vue'
-import BaseSelect, { type SelectOption } from '~/components/ui/BaseSelect.vue'
+import type { SelectOption } from '~/components/ui/BaseSelect.vue'
 import AlertBanner from '~/components/ui/AlertBanner.vue'
 import SuccessBanner from '~/components/ui/SuccessBanner.vue'
 import ManageOrderFilters from '~/components/dashboard/ManageOrderFilters.vue'
@@ -321,7 +329,9 @@ import ManageOrderCard from '~/components/dashboard/ManageOrderCard.vue'
 import OperatorOrderModal from '~/components/dashboard/OperatorOrderModal.vue'
 import OriginOfficeSummaryCard from '~/components/dashboard/manage-orders/OriginOfficeSummaryCard.vue'
 import BulkDeleteOrdersModal from '~/components/dashboard/manage-orders/BulkDeleteOrdersModal.vue'
+import ManageOrdersOfficeSelect from '~/components/manage-orders/ManageOrdersOfficeSelect.vue'
 import type { Office } from '~/types/office'
+import type { Flight } from '~/types/flight'
 
 definePageMeta({
   middleware: ['auth', 'admin-or-operator'],
@@ -331,6 +341,8 @@ definePageMeta({
 const { user } = useAuth()
 const { t, currentLanguage } = useI18n()
 const { offices, fetchOffices } = useOffices()
+const { countries, fetchCountries } = useCountries()
+const { flights, fetchFlights } = useFlights(countries)
 const {
   orders,
   isLoading,
@@ -341,6 +353,45 @@ const {
   fetchOrdersByOffice,
   resetFilters
 } = useManageOrders()
+
+const flightLabel = (flight: Flight): string => {
+  const allCities = t('flights.allCities')
+  const fromCountry = getFlightCountryLabel(
+    flight.fromCountryId,
+    flight.fromCountry,
+    countries.value,
+    currentLanguage.value
+  )
+  const toCountry = getFlightCountryLabel(
+    flight.toCountryId,
+    flight.toCountry,
+    countries.value,
+    currentLanguage.value
+  )
+  const fromCity = getFlightCityLabel(flight.fromCity, allCities)
+  const toCity = getFlightCityLabel(flight.toCity, allCities)
+  return `${fromCountry} (${fromCity}) → ${toCountry} (${toCity})`
+}
+
+const flightOptions = computed<SelectOption[]>(() => [
+  { value: '', label: t('manageOrders.allFlights') },
+  ...flights.value
+    .map(flight => ({ value: flight.id, label: flightLabel(flight) }))
+    .sort((a, b) => a.label.localeCompare(b.label))
+])
+
+const flightDateOptions = computed<SelectOption[]>(() => {
+  const selectedFlight = flights.value.find(flight => flight.id === filters.flightId)
+  const schedules = selectedFlight
+    ? selectedFlight.schedules
+    : flights.value.flatMap(flight => flight.schedules)
+  const dates = [...new Set(sortFlightSchedules(schedules).map(schedule => schedule.date))]
+
+  return [
+    { value: '', label: t('manageOrders.allFlightDates') },
+    ...dates.map(date => ({ value: date, label: formatDate(date, currentLanguage.value) }))
+  ]
+})
 
 const isCreateModalOpen = ref(false)
 const summaryCardRef = ref<InstanceType<typeof OriginOfficeSummaryCard> | null>(null)
@@ -409,10 +460,20 @@ const handleConfirmBulkDelete = async () => {
 const handleOrderCreated = async () => {
   isCreateModalOpen.value = false
   if (activeOfficeId.value) {
-    await Promise.all([
-      fetchOrdersByOffice(activeOfficeId.value),
-      summaryCardRef.value?.refresh()
-    ])
+    const officeId = activeOfficeId.value === 'all' ? undefined : activeOfficeId.value
+    const tasks: Promise<unknown>[] = [fetchOrdersByOffice(officeId)]
+    if (officeId && summaryCardRef.value) {
+      tasks.push(summaryCardRef.value.refresh())
+    }
+    await Promise.all(tasks)
+  }
+}
+
+const handleOrderUpdated = (updatedOrder: any) => {
+  if (!updatedOrder?.id) return
+  const index = orders.value.findIndex(o => o.id === updatedOrder.id)
+  if (index !== -1) {
+    orders.value[index] = { ...orders.value[index], ...updatedOrder }
   }
 }
 
@@ -425,6 +486,23 @@ const standardOrders = computed(() => {
 })
 
 const activeOfficeId = ref<string | null>(null)
+
+// Flight filters are applied by the API, so refetch when either changes.
+watch(
+  () => [filters.flightId, filters.flightDate],
+  async () => {
+    if (!activeOfficeId.value) return
+    const officeId = activeOfficeId.value === 'all' ? undefined : activeOfficeId.value
+    await fetchOrdersByOffice(officeId)
+  }
+)
+
+// Persist ADMIN office selection (SSR-safe). Do not clear on logout.
+const adminSelectedOfficeCookie = useCookie<string | null>('admin-selected-office', {
+  maxAge: 60 * 60 * 24 * 365,
+  sameSite: 'lax',
+  path: '/'
+})
 
 const isAdmin = computed(() => {
   return user.value?.role?.toUpperCase() === 'ADMIN'
@@ -450,50 +528,70 @@ const formatOfficeName = (office?: Office): string => {
   return [office.fullAddress, countryName].filter(Boolean).join(', ')
 }
 
-const officeSelectOptions = computed<SelectOption[]>(() => {
-  return availableOffices.value.map(office => ({
-    value: office.id,
-    label: formatOfficeName(office)
-  }))
-})
+const isValidAdminOfficeSelection = (value: string | null | undefined, officeList: Office[]): value is string => {
+  if (!value) return false
+  if (value === 'all') return true
+  return officeList.some(o => o.id === value)
+}
 
 const handleOfficeChange = async (newOfficeId: string) => {
   if (!newOfficeId || newOfficeId === activeOfficeId.value) return
   selectedOrderIds.value = []
   activeOfficeId.value = newOfficeId
-  await fetchOrdersByOffice(newOfficeId)
+
+  // Persist only for ADMIN users
+  if (isAdmin.value) {
+    adminSelectedOfficeCookie.value = newOfficeId
+  }
+
+  await fetchOrdersByOffice(newOfficeId === 'all' ? undefined : newOfficeId)
 }
 
 const handleRefresh = async () => {
   if (activeOfficeId.value) {
     selectedOrderIds.value = []
-    await Promise.all([
-      fetchOrdersByOffice(activeOfficeId.value),
-      summaryCardRef.value?.refresh()
-    ])
+    const officeId = activeOfficeId.value === 'all' ? undefined : activeOfficeId.value
+    const tasks: Promise<unknown>[] = [fetchOrdersByOffice(officeId)]
+    // Summary card is office-specific; refresh only when a concrete office is selected
+    if (officeId && summaryCardRef.value) {
+      tasks.push(summaryCardRef.value.refresh())
+    }
+    await Promise.all(tasks)
   }
 }
 
 // ── Lifecycle ─────────────────────────────────────────────────────────────
 onMounted(async () => {
-  // 1. Fetch available offices (for display & selection)
-  const allOffices = await fetchOffices()
+  // 1. Fetch supporting data for filters and office selection
+  const [allOffices] = await Promise.all([
+    fetchOffices(),
+    fetchCountries(),
+    fetchFlights()
+  ])
+  const officeList = allOffices || []
 
   // 2. Resolve initial office ID:
-  //    First priority: user's assigned officeId (e.g. for OPERATOR)
-  //    Second priority: user.office?.id
-  //    Third priority (if ADMIN): first office in system
+  //    ADMIN: restore persisted selection (cookie) if valid; else preserve existing default.
+  //    Others: keep existing behavior (assigned office first).
   const userAssignedOfficeId = user.value?.officeId || user.value?.office?.id || null
 
-  if (userAssignedOfficeId) {
+  if (isAdmin.value) {
+    const savedOfficeSelection = adminSelectedOfficeCookie.value
+    if (isValidAdminOfficeSelection(savedOfficeSelection, officeList)) {
+      activeOfficeId.value = savedOfficeSelection
+    } else if (userAssignedOfficeId) {
+      // Preserve existing default priority for admins when no valid saved selection exists
+      activeOfficeId.value = userAssignedOfficeId
+    } else if (officeList.length > 0) {
+      activeOfficeId.value = officeList[0]?.id || ''
+    }
+  } else if (userAssignedOfficeId) {
     activeOfficeId.value = userAssignedOfficeId
-  } else if (isAdmin.value && allOffices && allOffices.length > 0) {
-    activeOfficeId.value = allOffices[0]?.id || "";
   }
 
-  // 3. If officeId resolved and not null, fetch orders by office!
+  // 3. If officeId resolved and not null, fetch orders once.
   if (activeOfficeId.value) {
-    await fetchOrdersByOffice(activeOfficeId.value)
+    await fetchOrdersByOffice(activeOfficeId.value === 'all' ? undefined : activeOfficeId.value)
   }
 })
 </script>

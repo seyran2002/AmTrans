@@ -304,6 +304,14 @@
               </template>
             </BaseInput>
 
+            <!-- ── Flight Schedule Selection ─────────────────────────────── -->
+            <FlightScheduleSelector
+              v-model="flightScheduleId"
+              :from-office-id="fromOfficeId"
+              :to-office-id="toOfficeId"
+              :disabled="isSubmitting"
+            />
+
             <!-- ── Dynamic Package List Section ─────────────────────────────── -->
             <div class="space-y-3">
               <!-- Header: Title, Total Package Count, and + Add Package Button -->
@@ -698,6 +706,7 @@ import ProductConditionSwitch from '~/components/ui/ProductConditionSwitch.vue'
 import OrderRouteTariffDisplay from '~/components/dashboard/order/OrderRouteTariffDisplay.vue'
 import OrderPriceCalculationCard from '~/components/dashboard/order/OrderPriceCalculationCard.vue'
 import OrderInvoiceUpload from '~/components/dashboard/order/OrderInvoiceUpload.vue'
+import FlightScheduleSelector from '~/components/dashboard/order/FlightScheduleSelector.vue'
 
 import { useI18n } from '~/composables/useI18n'
 import { useOffices } from '~/composables/useOffices'
@@ -761,12 +770,13 @@ const guestReceiverPhoneNumber = ref('')
 // ─── Shared Order Fields ───────────────────────────────────────────────────
 const fromOfficeId = ref('')
 const toOfficeId = ref('')
-const currency = ref<OrderCurrency>('USD')
+const currency = ref<OrderCurrency>('RUB')
 const estimatedPrice = ref('')
 const isNew = ref(true)
 const marketName = ref('')
 const comment = ref('')
 const invoice = ref<File | null>(null)
+const flightScheduleId = ref('')
 
 export interface PackageInputItem {
   weight: string
@@ -974,12 +984,13 @@ const resetForm = () => {
   guestReceiverPhoneNumber.value = ''
   fromOfficeId.value = props.defaultFromOfficeId || ''
   toOfficeId.value = ''
-  currency.value = 'USD'
+  currency.value = 'RUB'
   estimatedPrice.value = ''
   isNew.value = true
   marketName.value = ''
   comment.value = ''
   invoice.value = null
+  flightScheduleId.value = ''
   packages.value = [{ weight: '', length: '', width: '', height: '' }]
   products.value = [{ name: '', weight: '', price: '', tnVedCode: '' }]
 }
@@ -1207,7 +1218,7 @@ const handleSubmit = async () => {
 
     formData.append('fromOfficeId', fromOfficeId.value)
     formData.append('toOfficeId', toOfficeId.value)
-    formData.append('currency', currency.value || 'USD')
+    formData.append('currency', currency.value || 'RUB')
     formData.append('marketName', isNew.value ? marketName.value.trim() : '')
     formData.append('isNew', String(isNew.value))
 
@@ -1230,6 +1241,10 @@ const handleSubmit = async () => {
 
     if (invoice.value instanceof File) {
       formData.append('invoice', invoice.value)
+    }
+
+    if (flightScheduleId.value) {
+      formData.append('flightScheduleId', flightScheduleId.value)
     }
 
     // Packages JSON serialization

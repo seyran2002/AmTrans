@@ -83,7 +83,7 @@
 
       <!-- ── Orders Table ──────────────────────────────────────────────── -->
       <div v-else class="overflow-x-auto -mx-4 sm:mx-0">
-        <table class="w-full text-left border-collapse min-w-[950px]">
+        <table class="w-full text-left border-collapse" :class="hasDepartureDate ? 'min-w-[1080px]' : 'min-w-[950px]'">
           <thead>
             <tr class="border-b border-slate-100 text-xs font-bold text-slate-400 uppercase tracking-wider bg-slate-50/50">
               <th class="py-3.5 sm:py-4 px-3.5 sm:px-5 text-center rounded-l-2xl">{{ t('orders.colId') }}</th>
@@ -93,6 +93,7 @@
               <th class="py-3.5 sm:py-4 px-3.5 sm:px-5 text-center">{{ t('orders.colPieces') }}</th>
               <th class="py-3.5 sm:py-4 px-3.5 sm:px-5 text-center">{{ t('orders.colWeight') }}</th>
               <th class="py-3.5 sm:py-4 px-3.5 sm:px-5 text-center">{{ t('orders.colDate') }}</th>
+              <th v-if="hasDepartureDate" class="py-3.5 sm:py-4 px-3.5 sm:px-5 text-center">{{ t('manageOrders.departureDate') }}</th>
               <th class="py-3.5 sm:py-4 px-3.5 sm:px-5 text-center rounded-r-2xl">{{ t('orders.colActions') }}</th>
             </tr>
           </thead>
@@ -141,7 +142,7 @@
                   </div>
                   <!-- Suggested tariff price (estimatedPrice) -->
                   <div class="text-xs font-semibold text-amber-700">
-                    {{ order.estimatedPrice!.toLocaleString() }} AMD/kg
+                    {{ order.estimatedPrice?.toLocaleString() }} AMD/kg
                   </div>
                   <span class="inline-block text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200/60 px-2 py-0.5 rounded-lg">
                     {{ t('orders.suggestedTariff') }}
@@ -208,6 +209,11 @@
               <!-- Date -->
               <td class="py-3.5 sm:py-4 px-3.5 sm:px-5 text-xs text-slate-500 min-w-[120px]">
                 {{ formatDate(order.createdAt) }}
+              </td>
+
+              <!-- Departure Date -->
+              <td v-if="hasDepartureDate" class="py-3.5 sm:py-4 px-3.5 sm:px-5 text-xs text-slate-500 min-w-[120px]">
+                {{ getDepartureDateLabel(order) }}
               </td>
 
               <!-- Actions -->
@@ -294,6 +300,7 @@
       :confirming-estimate="confirmingEstimate"
       :confirming-order="confirmingOrder"
       :get-calculated-price="getCalculatedPrice"
+      :get-calculated-price-rub="getCalculatedPriceRub"
       :get-billable-weight="getBillableWeight"
       :format-currency="formatCurrency"
       @dismiss="dismissEstimateConfirm"
@@ -315,6 +322,7 @@ import { useI18n } from '~/composables/useI18n'
 import { useSystemSettings } from '~/composables/useSystemSettings'
 import { calculateTotalOrderWeights } from '~/utils/packageCalculator'
 import { roundCurrencyAmount, formatCurrencyAmount } from '~/utils/currency'
+import { formatDate } from '~/utils/formatDate'
 import BaseButton from '~/components/ui/BaseButton.vue'
 import OrderStatusBadge from '~/components/dashboard/OrderStatusBadge.vue'
 import OrdersStatusFilter from '~/components/dashboard/orders/OrdersStatusFilter.vue'
@@ -401,11 +409,12 @@ const formatCurrency = (price: number, currency: string): string => {
   return formatCurrencyAmount(price, currency, true)
 }
 
-const formatDate = (dateStr: string): string => {
-  return new Date(dateStr).toLocaleDateString(
-    currentLanguage.value === 'hy' ? 'hy-AM' : currentLanguage.value === 'ru' ? 'ru-RU' : 'en-US',
-    { year: 'numeric', month: 'short', day: 'numeric' }
-  )
+const hasDepartureDate = computed(() =>
+  props.filteredOrders.some((order) => Boolean(order.flightSchedule?.date))
+)
+
+const getDepartureDateLabel = (order: Order): string => {
+  return order.flightSchedule?.date ? formatDate(order.flightSchedule.date) : '—'
 }
 
 const isOrderLocked = (status: string): boolean => {

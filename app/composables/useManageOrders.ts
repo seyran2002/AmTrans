@@ -1,6 +1,7 @@
 import { ref, reactive, computed } from 'vue'
 import { useApi } from '~/composables/useApi'
 import { useTrackingFilter } from '~/composables/useTrackingFilter'
+import { toDateOnly } from '~/utils/flight'
 import type { Order, OrderStatus } from '~/types/order'
 
 export interface ManageOrdersFilters {
@@ -10,6 +11,8 @@ export interface ManageOrdersFilters {
   status: string
   searchQuery: string
   trackingNumber: string
+  flightId: string
+  flightDate: string
 }
 
 /**
@@ -20,7 +23,7 @@ export interface ManageOrdersFilters {
  *   - isLoading         → loading flag
  *   - error             → error message if fetch fails
  *   - selectedOfficeId  → currently active office id
- *   - filters           → reactive filter criteria (userCode, documentType, documentNumber, status, searchQuery)
+ *   - filters           → reactive filter criteria (userCode, documentType, documentNumber, status, searchQuery, trackingNumber, flightId, flightDate)
  *   - filteredOrders    → computed orders filtered by criteria
  *   - activeFiltersCount → computed count of applied filters
  *   - fetchOrdersByOffice → GET /orders/by-office/:officeId
@@ -41,7 +44,9 @@ export function useManageOrders() {
     documentNumber: '',
     status: '',
     searchQuery: '',
-    trackingNumber: ''
+    trackingNumber: '',
+    flightId: '',
+    flightDate: ''
   })
 
   const clearMessages = () => {
@@ -55,26 +60,38 @@ export function useManageOrders() {
     filters.status = ''
     filters.searchQuery = ''
     filters.trackingNumber = ''
+    filters.flightId = ''
+    filters.flightDate = ''
   }
 
   /**
    * Fetch orders for a given office ID.
    * GET /orders/by-office/:officeId
+   * If no officeId is provided (or value is "all"), fetches all offices:
+   * GET /orders/by-office
    */
-  const fetchOrdersByOffice = async (officeId: string): Promise<Order[]> => {
-    if (!officeId || !officeId.trim()) {
-      orders.value = []
-      return []
-    }
+  const fetchOrdersByOffice = async (officeId?: string): Promise<Order[]> => {
+    const normalizedOfficeId = typeof officeId === 'string' ? officeId.trim() : ''
+    const isAllOffices = !normalizedOfficeId || normalizedOfficeId === 'all'
 
     isLoading.value = true
     error.value = null
-    selectedOfficeId.value = officeId
+    selectedOfficeId.value = isAllOffices ? 'all' : normalizedOfficeId
 
     try {
+      const endpoint = isAllOffices
+        ? '/orders/by-office'
+        : `/orders/by-office/${encodeURIComponent(normalizedOfficeId)}`
+
+      const query: Record<string, string> = {}
+      const flightId = filters.flightId.trim()
+      const flightDate = filters.flightDate.trim()
+      if (flightId) query.flightId = flightId
+      if (flightDate) query.flightDate = flightDate
+
       const response = await apiFetch<Order[] | { data: Order[] }>(
-        `/orders/by-office/${encodeURIComponent(officeId.trim())}`,
-        { method: 'GET' }
+        endpoint,
+        { method: 'GET', query }
       )
 
       let fetched: Order[] = []
@@ -165,7 +182,18 @@ export function useManageOrders() {
         }
       }
 
-      // 5. General search query (order ID, tracking number, market, product, user name, phone, receiver name, etc.)
+      // 5. Filter by assigned flight and flight date (also sent to the API)
+      const flightId = filters.flightId.trim()
+      if (flightId && order.flightSchedule?.flightId !== flightId) {
+        return false
+      }
+
+      const flightDate = filters.flightDate.trim()
+      if (flightDate && toDateOnly(order.flightSchedule?.date) !== flightDate) {
+        return false
+      }
+
+      // 6. General search query (order ID, tracking number, market, product, user name, phone, receiver name, etc.)
       if (filters.searchQuery.trim()) {
         const q = filters.searchQuery.trim().toLowerCase()
         const orderId = order.id.toLowerCase()
@@ -212,6 +240,8 @@ export function useManageOrders() {
     if (filters.status) count++
     if (filters.searchQuery.trim()) count++
     if (filters.trackingNumber?.trim()) count++
+    if (filters.flightId.trim()) count++
+    if (filters.flightDate.trim()) count++
     return count
   })
 

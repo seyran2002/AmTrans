@@ -117,21 +117,107 @@
         </div>
       </div>
     </div>
+
+    <!-- ── Departure Date (Flight Day) ─────────────────────────────────────── -->
+    <div v-if="order" class="pt-4 border-t border-slate-100 space-y-3">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-xl bg-blue-50 text-primary flex items-center justify-center shrink-0 border border-blue-100">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.8 19.2 16 11l3.5-3.5a2.1 2.1 0 0 0-3-3L13 8 4.8 6.2a.7.7 0 0 0-.7 1.2l5.4 3.4-3.7 3.7-2-.4a.7.7 0 0 0-.7 1.1l2.4 2.4 2.4 2.4a.7.7 0 0 0 1.1-.7l-.4-2 3.7-3.7 3.4 5.4a.7.7 0 0 0 1.2-.7z" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+              {{ t('manageOrders.departureDate') }} ({{ t('manageOrders.flightDay') }})
+            </p>
+            <p class="text-sm font-extrabold text-slate-900 leading-tight">
+              {{ departureDateLabel }}
+            </p>
+          </div>
+        </div>
+
+        <button
+          v-if="canEditDepartureDate && !isEditingDate"
+          type="button"
+          class="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-primary/20 bg-primary/5 text-[11px] font-bold text-primary hover:bg-primary/10 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          @click="startEditingDate"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+          </svg>
+          <span>{{ t('manageOrders.editDepartureDate') }}</span>
+        </button>
+      </div>
+
+      <p v-if="dateError" class="text-[11px] font-semibold text-tertiary">
+        {{ dateError }}
+      </p>
+      <p v-else-if="dateSuccess" class="text-[11px] font-semibold text-emerald-600">
+        {{ t('manageOrders.departureDateUpdated') }}
+      </p>
+
+      <div v-if="isEditingDate" class="space-y-3">
+        <FlightScheduleSelector
+          v-model="editScheduleId"
+          :from-office-id="order.fromOfficeId || order.fromOffice?.id || ''"
+          :to-office-id="order.toOfficeId || order.toOffice?.id || ''"
+          :existing-schedule-date="existingScheduleDate"
+          :disabled="isSavingDate"
+        />
+
+        <div class="flex flex-wrap items-center gap-2">
+          <BaseButton
+            type="button"
+            size="sm"
+            variant="primary"
+            :block="false"
+            :loading="isSavingDate"
+            :disabled="!hasDateChange"
+            @click="saveDepartureDate"
+          >
+            {{ t('manageOrders.saveChanges') }}
+          </BaseButton>
+          <BaseButton
+            type="button"
+            size="sm"
+            variant="ghost"
+            :block="false"
+            :disabled="isSavingDate"
+            @click="cancelEditingDate"
+          >
+            {{ t('manageOrders.cancelEdit') }}
+          </BaseButton>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from '~/composables/useI18n'
-import type { OrderOffice } from '~/types/order'
+import { useAuth } from '~/composables/useAuth'
+import { useOrders } from '~/composables/useOrders'
+import FlightScheduleSelector from '~/components/dashboard/order/FlightScheduleSelector.vue'
+import BaseButton from '~/components/ui/BaseButton.vue'
+import { formatDate } from '~/utils/formatDate'
+import type { Order, OrderOffice } from '~/types/order'
 
 interface Props {
   fromOffice?: OrderOffice
   toOffice?: OrderOffice
+  order?: Order
 }
 
 const props = defineProps<Props>()
+const emit = defineEmits<{
+  (e: 'updated', order: Order): void
+}>()
+
 const { t, currentLanguage } = useI18n()
+const { user } = useAuth()
+const { updateOrder, error: updateError } = useOrders()
 
 const getCountryName = (country?: { enName?: string; hyName?: string; ruName?: string }): string => {
   if (!country) return '—'
@@ -142,4 +228,82 @@ const getCountryName = (country?: { enName?: string; hyName?: string; ruName?: s
 
 const fromCountryName = computed(() => getCountryName(props.fromOffice?.country))
 const toCountryName = computed(() => getCountryName(props.toOffice?.country))
+
+// ─── Departure date (flight day) ──────────────────────────────────────────────
+const canEditDepartureDate = computed(() => {
+  const role = user.value?.role?.toUpperCase()
+  return role === 'ADMIN' || role === 'OPERATOR'
+})
+
+const currentScheduleId = computed(() =>
+  props.order?.flightScheduleId || props.order?.flightSchedule?.id || ''
+)
+
+const existingScheduleDate = computed(() => props.order?.flightSchedule?.date || null)
+
+const departureDateLabel = computed(() =>
+  props.order?.flightSchedule?.date
+    ? formatDate(props.order.flightSchedule.date)
+    : t('manageOrders.notSpecified')
+)
+
+const isEditingDate = ref(false)
+const editScheduleId = ref('')
+const isSavingDate = ref(false)
+const dateError = ref('')
+const dateSuccess = ref(false)
+
+const hasDateChange = computed(() => editScheduleId.value !== currentScheduleId.value)
+
+const startEditingDate = () => {
+  if (!canEditDepartureDate.value) return
+  editScheduleId.value = currentScheduleId.value
+  dateError.value = ''
+  dateSuccess.value = false
+  isEditingDate.value = true
+}
+
+const cancelEditingDate = () => {
+  editScheduleId.value = currentScheduleId.value
+  dateError.value = ''
+  isEditingDate.value = false
+}
+
+const saveDepartureDate = async () => {
+  if (!props.order || isSavingDate.value || !hasDateChange.value) return
+
+  isSavingDate.value = true
+  dateError.value = ''
+  dateSuccess.value = false
+
+  try {
+    const updated = await updateOrder(props.order.id, {
+      flightScheduleId: editScheduleId.value || null
+    })
+
+    if (!updated) {
+      const serverMsg = updateError.value
+      dateError.value = Array.isArray(serverMsg)
+        ? serverMsg.join(', ')
+        : (typeof serverMsg === 'string' && serverMsg.trim()
+          ? serverMsg
+          : t('manageOrders.departureDateUpdateFailed'))
+      return
+    }
+
+    emit('updated', updated)
+    isEditingDate.value = false
+    dateSuccess.value = true
+    setTimeout(() => { dateSuccess.value = false }, 2500)
+  } catch (err: any) {
+    const serverMsg = err?.data?.message || err?.response?._data?.message || err?.message
+    dateError.value = Array.isArray(serverMsg)
+      ? serverMsg.join(', ')
+      : (typeof serverMsg === 'string' && serverMsg.trim()
+        ? serverMsg
+        : t('manageOrders.departureDateUpdateFailed'))
+  } finally {
+    isSavingDate.value = false
+  }
+}
 </script>

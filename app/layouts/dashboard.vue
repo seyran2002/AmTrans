@@ -44,6 +44,7 @@ const routeTitle = computed(() => {
   if (segment === 'drivers') return t('dashboardNav.drivers')
   if (segment === 'cash-desk') return t('dashboardNav.cashDesk')
   if (segment === 'manifest') return t('dashboardNav.manifest')
+  if (segment === 'flights') return t('dashboardNav.flights')
   if (segment === 'support-chat') return t('dashboardNav.supportChat')
   if (segment === 'system-settings') return t('dashboardNav.systemSettings')
   if (segment === 'users') return t('dashboardNav.users')

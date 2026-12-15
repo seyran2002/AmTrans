@@ -14,7 +14,10 @@ useHomeSeo()
     <!-- 1. Hero Section -->
     <HomeHero />
 
-    <!-- 2. Shipping Tariffs Section -->
+    <!-- 2. Upcoming Flights Section -->
+    <LazyHomeFlights />
+
+    <!-- 3. Shipping Tariffs Section -->
     <LazyHomeShippingTariffs />
 
     <!-- 3. Why Choose AmTrans Section -->
